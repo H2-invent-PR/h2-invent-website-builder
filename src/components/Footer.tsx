@@ -78,9 +78,9 @@ export function Footer({ links }: { links: { href: string; title: string }[] }) 
               </a>
             </li>
             <li>
-              <a className="ul text-ink-2" href={SITE.jobsUrl} rel="noopener noreferrer">
-                Jobs
-              </a>
+              <Link className="ul text-ink-2" href="/karriere/">
+                Karriere
+              </Link>
             </li>
             {SITE.social.map((s) => (
               <li key={s.href}>
