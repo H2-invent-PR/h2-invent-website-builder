@@ -15,6 +15,7 @@ jobs:
   codeql:
     runs-on: ubuntu-latest
     permissions:
+      actions: read # CodeQL liest den Workflow-Lauf (bei privaten Repos nötig)
       contents: read
       security-events: write
     steps:
