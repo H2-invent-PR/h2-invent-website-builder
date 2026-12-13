@@ -1,8 +1,11 @@
 import type { Entry } from "./content";
 import { PRODUCTS, SERVICES, SITE } from "../site.config";
+import { SOLUTIONS, solutionPath } from "./solutions";
 
 const LEGAL = /^\/(impressum|datenschutz|agb[^/]*|pki-seite)\/$/;
-const COMPANY = ["/ueber-uns/", "/kontakt/", "/faq/", "/faq/matrix-und-element/", "/produkte/", "/dienstleistungen/"];
+const COMPANY = ["/ueber-uns/", "/kontakt/", "/faq/", "/faq/matrix-und-element/"];
+// Beschreibungen der gestalteten Lösungsseiten (keine Einträge aus dem Content-Repo)
+const SOLUTION_TEXT = new Map(SOLUTIONS.map((x) => [solutionPath(x.slug), x.description]));
 
 /** llms.txt nach https://llmstxt.org: Überblick mit Links auf die Markdown-Fassung jeder Seite. */
 export function llmsTxt(entries: Entry[], siteUrl: string = SITE.url): string {
@@ -22,11 +25,11 @@ export function llmsTxt(entries: Entry[], siteUrl: string = SITE.url): string {
     .map((e) => link(e.title, e.href, e.description));
   const products = PRODUCTS.map((p) => {
     const e = byHref.get(p.href);
-    return link(p.name, p.href, e?.description ?? p.teaser);
+    return link(p.name, p.href, e?.description ?? SOLUTION_TEXT.get(p.href) ?? p.teaser);
   });
   const services = SERVICES.map((s) => {
-    const e = byHref.get(s.href);
-    return e ? link(s.name, s.href, e.description) : `- ${s.name}: ${s.teaser}`;
+    const text = byHref.get(s.href)?.description ?? SOLUTION_TEXT.get(s.href);
+    return text ? link(s.name, s.href, text) : `- ${s.name}: ${s.teaser}`;
   });
   const legal = pub.filter((e) => e.section === "temp" && LEGAL.test(e.href)).map((e) => link(e.title, e.href));
 
@@ -42,7 +45,7 @@ Jede Seite dieser Website gibt es als Markdown unter <adresse>/index.md. Den Vol
 
 ## Unternehmen
 
-${[link("Startseite", "/", SITE.description), ...company].join("\n")}
+${[link("Startseite", "/", SITE.description), link("Lösungen", "/loesungen/", "Produkte und Dienstleistungen im Überblick"), ...company].join("\n")}
 
 ## Produkte
 

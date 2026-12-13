@@ -10,8 +10,6 @@ const PAGE_TYPES: Record<string, string> = {
   "/kontakt/": "ContactPage",
   "/faq/": "CollectionPage",
   "/faq/matrix-und-element/": "CollectionPage",
-  "/produkte/": "CollectionPage",
-  "/dienstleistungen/": "CollectionPage",
 };
 
 // temp-Seiten (Impressum, Datenschutz, Aktionen): Pfad kommt aus dem Frontmatter-Feld url
