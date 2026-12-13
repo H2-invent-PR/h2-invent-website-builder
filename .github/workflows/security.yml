@@ -53,8 +53,10 @@ jobs:
           node-version-file: .nvmrc
       - run: npm audit --audit-level=high --omit=dev
 
+  # Dependency Review gibt es nur für öffentliche Repos und für private Repos von Organisationen mit
+  # GitHub Code Security. In privaten Repos ohne Lizenz übernimmt der Job "npm audit" die Prüfung.
   dependency-review:
-    if: ${{ github.event_name == 'pull_request' }}
+    if: ${{ github.event_name == 'pull_request' && !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
