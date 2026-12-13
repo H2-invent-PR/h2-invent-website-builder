@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { Arrow, Chat as ChatIcon, Close } from "./Icons";
 import { setConsent, useConsent } from "./Consent";
 import { SITE } from "@/site.config";
+import { parseChatMarkdown, type Inline } from "@/lib/chat-markdown";
 
 type Msg = { role: "user" | "assistant"; text: string; sources?: { title: string; href: string }[] };
 const SUGGESTIONS = ["Was ist Hardened Kubernetes?", "Kann ich Meetling selbst betreiben?", "Wie funktioniert SKiB?"];
@@ -91,7 +92,7 @@ export function ChatPanel({ className = "" }: { className?: string }) {
                 : "max-w-[90%] self-start border-l-[3px] border-signal bg-paper px-3.5 py-3 text-[15px] leading-relaxed"
             }
           >
-            {m.text}
+            {m.role === "assistant" ? <ChatText text={m.text} /> : m.text}
             {m.sources?.length ? (
               <p className="mt-2.5 text-[13px] text-ink-2">
                 Quellen:{" "}
@@ -188,5 +189,98 @@ export function ChatWidget() {
         <span className="hidden sm:inline">Fragen Sie uns</span>
       </button>
     </>
+  );
+}
+
+function InlineNodes({ nodes }: { nodes: Inline[] }) {
+  return (
+    <>
+      {nodes.map((n, i) => {
+        switch (n.t) {
+          case "text":
+            return <Fragment key={i}>{n.v}</Fragment>;
+          case "br":
+            return <br key={i} />;
+          case "b":
+            return (
+              <strong key={i} className="font-semibold">
+                <InlineNodes nodes={n.c} />
+              </strong>
+            );
+          case "i":
+            return (
+              <em key={i}>
+                <InlineNodes nodes={n.c} />
+              </em>
+            );
+          case "s":
+            return (
+              <del key={i}>
+                <InlineNodes nodes={n.c} />
+              </del>
+            );
+          case "code":
+            return (
+              <code key={i} className="bg-tint px-1 font-mono text-[13px]">
+                {n.v}
+              </code>
+            );
+          case "a":
+            return n.href.startsWith("/") ? (
+              <Link key={i} className="ul" href={n.href}>
+                <InlineNodes nodes={n.c} />
+              </Link>
+            ) : (
+              <a key={i} className="ul" href={n.href} rel="noopener noreferrer nofollow" target="_blank">
+                <InlineNodes nodes={n.c} />
+              </a>
+            );
+        }
+      })}
+    </>
+  );
+}
+
+/** Antwort des Assistenten: Markdown als Text formatiert, ohne HTML aus der Antwort zu übernehmen. */
+function ChatText({ text }: { text: string }) {
+  const blocks = parseChatMarkdown(text);
+  return (
+    <div className="space-y-2">
+      {blocks.map((b, i) => {
+        switch (b.t) {
+          case "p":
+            return (
+              <p key={i}>
+                <InlineNodes nodes={b.c} />
+              </p>
+            );
+          case "h":
+            return (
+              <p key={i} className="font-display font-semibold">
+                <InlineNodes nodes={b.c} />
+              </p>
+            );
+          case "ul":
+          case "ol": {
+            const List = b.t;
+            return (
+              <List key={i} className={`space-y-1 pl-5 ${b.t === "ul" ? "list-disc" : "list-decimal"}`}>
+                {b.items.map((it, j) => (
+                  <li key={j}>
+                    <InlineNodes nodes={it} />
+                  </li>
+                ))}
+              </List>
+            );
+          }
+          case "pre":
+            return (
+              <pre key={i} className="overflow-x-auto bg-tint p-2.5 font-mono text-[13px] leading-snug">
+                {b.v}
+              </pre>
+            );
+        }
+      })}
+    </div>
   );
 }
