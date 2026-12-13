@@ -1,6 +1,6 @@
 import next from "eslint-config-next";
 
-export default [
+const config = [
   ...next,
   { ignores: ["out/**", ".next/**", ".content/**", "public/**", "coverage/**", "src/generated/**", "next-env.d.ts"] },
   {
@@ -16,3 +16,5 @@ export default [
     },
   },
 ];
+
+export default config;

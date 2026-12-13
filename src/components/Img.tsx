@@ -55,8 +55,8 @@ export function Logo({
   if (!e) throw new Error(`Logo fehlt: ${name}`);
   const s = e.sizes[0]!;
   const width = Math.round((s.width / s.height) * height);
-  // eslint-disable-next-line @next/next/no-img-element
   return (
+    // eslint-disable-next-line @next/next/no-img-element
     <img src={s.src} alt={alt} width={width} height={height} className={className} loading="lazy" decoding="async" />
   );
 }
