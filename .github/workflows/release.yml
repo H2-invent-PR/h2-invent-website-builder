@@ -79,22 +79,27 @@ jobs:
           echo "chat_tags=${tags//${IMAGE}/${CHAT_IMAGE}}" >> "$GITHUB_OUTPUT"
           echo "Image-Tags: ${tags}"
 
-      # Ohne Inhalte kein Release: fehlende Variable/Secret sind ein Fehler, kein stiller Rückfall auf content-sample
-      - name: Einstellungen für das Content-Repo prüfen
+      # Content-Repo: geladen, sobald die Variable CONTENT_REPO gesetzt ist. Das Token ist optional
+      # (ohne Token reicht github.token, das aber nur öffentliche Repos lesen kann).
+      # Ohne Variable baut das Image mit content-sample und meldet das im Log.
+      - name: Content-Repo prüfen
+        id: content
         if: ${{ steps.meta.outputs.skip != 'true' }}
         env:
           CONTENT_REPO: ${{ vars.CONTENT_REPO }}
         run: |
           if [ -z "${CONTENT_REPO}" ]; then
-            echo "::error title=CONTENT_REPO fehlt::Repository-Variable CONTENT_REPO (Settings > Secrets and variables > Actions > Variables), z. B. holzi1005/h2-invent-website-content"
-            exit 1
-          fi
-          if [ "${HAS_CONTENT_TOKEN}" != "true" ]; then
-            echo "::warning title=CONTENT_REPO_TOKEN fehlt::Ohne Token klappt der Checkout nur bei einem öffentlichen Content-Repo."
+            echo "::warning title=Beispielinhalte::Variable CONTENT_REPO ist nicht gesetzt, das Image enthält nur content-sample."
+            echo "use=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "use=true" >> "$GITHUB_OUTPUT"
+            if [ "${HAS_CONTENT_TOKEN}" != "true" ]; then
+              echo "::notice title=Ohne CONTENT_REPO_TOKEN::Checkout mit github.token, das klappt nur bei einem öffentlichen Content-Repo."
+            fi
           fi
 
       - name: Content-Repo auschecken
-        if: ${{ steps.meta.outputs.skip != 'true' }}
+        if: ${{ steps.content.outputs.use == 'true' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ vars.CONTENT_REPO }}
@@ -105,7 +110,7 @@ jobs:
           persist-credentials: false
 
       - name: Inhalte anzeigen
-        if: ${{ steps.meta.outputs.skip != 'true' }}
+        if: ${{ steps.content.outputs.use == 'true' }}
         env:
           CONTENT_REPO: ${{ vars.CONTENT_REPO }}
         run: |
@@ -140,7 +145,7 @@ jobs:
           labels: ${{ steps.labels.outputs.labels }}
           build-args: |
             SITE_URL=${{ vars.SITE_URL || 'https://h2-invent.com' }}
-            REQUIRE_CONTENT=true
+            REQUIRE_CONTENT=${{ steps.content.outputs.use }}
           provenance: mode=max
           sbom: true
 

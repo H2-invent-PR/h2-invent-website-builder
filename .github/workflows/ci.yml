@@ -18,20 +18,19 @@ jobs:
     name: Lint, Typen, Tests, Build
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      HAS_CONTENT_TOKEN: ${{ secrets.CONTENT_REPO_TOKEN != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # Inhalte aus dem Content-Repo (nur lesend). Ohne Token (z. B. PR aus einem Fork) wird content-sample genutzt.
+      # Inhalte aus dem Content-Repo (nur lesend), sobald die Variable CONTENT_REPO gesetzt ist. Sonst content-sample.
       - name: Content-Repo auschecken
-        if: ${{ vars.CONTENT_REPO != '' && env.HAS_CONTENT_TOKEN == 'true' }}
+        if: ${{ vars.CONTENT_REPO != '' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ vars.CONTENT_REPO }}
-          token: ${{ secrets.CONTENT_REPO_TOKEN }}
+          # Token optional: ohne Token liest github.token (nur öffentliche Repos)
+          token: ${{ secrets.CONTENT_REPO_TOKEN || github.token }}
           path: content
           persist-credentials: false
 

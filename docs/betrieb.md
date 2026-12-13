@@ -106,10 +106,11 @@ services:
 
 ## Inhalte im Release
 
-`release.yml` checkt das Content-Repo nach `./content` aus und baut mit `REQUIRE_CONTENT=true`.
-Fehlt die Variable `CONTENT_REPO`, bricht der Release mit einer Fehlermeldung ab; ohne `./content` bricht der
-Docker-Build ab. Beispielinhalte (`content-sample/`) landen so nie in einem Release-Image. CI-Läufe für
-Pull Requests (auch aus Forks) nutzen weiterhin `content-sample/`, wenn kein Token verfügbar ist.
+Ist die Variable `CONTENT_REPO` gesetzt, laden CI und Release das Content-Repo immer nach `./content`.
+`CONTENT_REPO_TOKEN` ist optional: ohne Token liest der Checkout mit `github.token`, das reicht nur für ein
+öffentliches Content-Repo. Der Release baut dann mit `REQUIRE_CONTENT=true`, schlägt der Checkout fehl,
+bricht der Release ab statt Beispielinhalte auszuliefern. Ohne Variable bauen CI und Release mit
+`content-sample/`, der Release meldet das als Warnung.
 
 | Typ                     | Name                 | Wert                                                                                    |
 | ----------------------- | -------------------- | --------------------------------------------------------------------------------------- |
