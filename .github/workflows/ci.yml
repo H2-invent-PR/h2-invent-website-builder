@@ -79,6 +79,9 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/protect/partner/)" != "200"
           curl -sI http://127.0.0.1:8080/ | grep -qi 'x-content-type-options: nosniff'
           test "$(docker exec web id -u)" = "101"
+          # Alte Adressen werden umgeleitet
+          curl -sI http://127.0.0.1:8080/datenschutzhinweis/ | grep -qi '^location: /datenschutz/'
+          curl -sI http://127.0.0.1:8080/produkte/meetling/ | grep -qi '^location: /loesungen/meetling/'
           # Ohne Chat-Proxy antwortet /api/chat mit 503 (nicht 502), GET ist gesperrt
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{}' http://127.0.0.1:8080/api/chat)" = "503"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/chat)" = "403"
