@@ -21,10 +21,21 @@ async function exists(p) {
   }
 }
 
-export async function pickSource() {
-  if (process.env.CONTENT_DIR) return path.resolve(process.env.CONTENT_DIR);
-  if (await exists(path.join(ROOT, "content", "blog"))) return path.join(ROOT, "content");
-  return path.join(ROOT, "content-sample");
+const SECTIONS = ["blog", "tutorials", "temp", "protect"];
+
+/**
+ * Quelle der Inhalte. Mit REQUIRE_CONTENT=true (Release) ist content-sample verboten:
+ * fehlt der Checkout des Content-Repos, bricht der Build ab statt Beispielinhalte auszuliefern.
+ */
+export async function pickSource(env = process.env, root = ROOT) {
+  if (env.CONTENT_DIR) return path.resolve(env.CONTENT_DIR);
+  for (const s of SECTIONS) if (await exists(path.join(root, "content", s))) return path.join(root, "content");
+  if (env.REQUIRE_CONTENT === "true")
+    throw new Error(
+      "REQUIRE_CONTENT=true, aber ./content fehlt oder ist leer. Das Content-Repo wurde nicht ausgecheckt " +
+        "(Variable CONTENT_REPO und Secret CONTENT_REPO_TOKEN im Builder-Repo prüfen).",
+    );
+  return path.join(root, "content-sample");
 }
 
 async function* walk(dir) {

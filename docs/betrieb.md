@@ -103,3 +103,18 @@ services:
       SITE_INDEX_URL: http://website:8080/search.json
     env_file: chat.env # enthält MISTRAL_API_KEY, nicht ins Repo
 ```
+
+## Inhalte im Release
+
+`release.yml` checkt das Content-Repo nach `./content` aus und baut mit `REQUIRE_CONTENT=true`.
+Fehlt die Variable `CONTENT_REPO`, bricht der Release mit einer Fehlermeldung ab; ohne `./content` bricht der
+Docker-Build ab. Beispielinhalte (`content-sample/`) landen so nie in einem Release-Image. CI-Läufe für
+Pull Requests (auch aus Forks) nutzen weiterhin `content-sample/`, wenn kein Token verfügbar ist.
+
+| Typ                     | Name                 | Wert                                                                                    |
+| ----------------------- | -------------------- | --------------------------------------------------------------------------------------- |
+| Variable (nicht Secret) | `CONTENT_REPO`       | `holzi1005/h2-invent-website-content`                                                   |
+| Secret                  | `CONTENT_REPO_TOKEN` | Fine-grained Token, nur Content-Repo, „Contents: read“ (bei öffentlichem Repo optional) |
+
+Bei `repository_dispatch` aus dem Content-Repo wird genau der Commit aus `client_payload.sha` gebaut.
+Im Log zeigt der Schritt „Inhalte anzeigen“ Commit und Anzahl der Einträge je Bereich.
