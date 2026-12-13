@@ -24,5 +24,5 @@
 ## Vor einem Pull Request
 
 ```bash
-npm run lint && npm run format && npm run typecheck && npm test && npm run build && npm run test:export
+npm run optimize-images && npm run lint && npm run format && npm run typecheck && npm test && npm run build && npm run test:export
 ```

@@ -41,6 +41,9 @@ jobs:
           cache: npm
 
       - run: npm ci --no-audit --no-fund
+      # Erzeugt src/generated/images.json, das Komponenten importieren (für typecheck und Tests nötig)
+      - name: Bilder aufbereiten
+        run: npm run optimize-images
       - run: npm run lint
       - run: npm run format
       - run: npm run typecheck

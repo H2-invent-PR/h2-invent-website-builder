@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -44,5 +45,25 @@ describe("statischer Export", () => {
   });
   it("Suchindex enthält keine geschützten Seiten", () => {
     expect(html("search.json")).not.toContain("/protect/");
+  });
+  it("öffentliche Seiten haben Titel, Beschreibung und Canonical", () => {
+    for (const f of pages()) {
+      const h = fs.readFileSync(f, "utf8");
+      expect(h, f).toMatch(/<title>[^<]+<\/title>/);
+      expect(h, f).toContain('name="description"');
+      if (!/noindex/.test(h)) expect(h, f).toContain('rel="canonical"');
+    }
+  });
+  it("jedes ausführbare Inline-Skript ist per Hash in der CSP erlaubt", () => {
+    for (const f of pages()) {
+      const h = fs.readFileSync(f, "utf8");
+      const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(h)?.[1] ?? "";
+      for (const m of h.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)) {
+        const [, attrs, body] = m;
+        if (!body || /type="application\/(ld\+)?json"/.test(attrs ?? "")) continue;
+        const hash = createHash("sha256").update(body).digest("base64");
+        expect(csp, f).toContain(`'sha256-${hash}'`);
+      }
+    }
   });
 });
