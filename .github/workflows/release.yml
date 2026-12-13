@@ -92,6 +92,13 @@ jobs:
             echo "::warning title=Beispielinhalte::Variable CONTENT_REPO ist nicht gesetzt, das Image enthält nur content-sample."
             echo "use=false" >> "$GITHUB_OUTPUT"
           else
+            # Erlaubt "owner/repo" und die volle URL (https://github.com/owner/repo[.git])
+            repo="${CONTENT_REPO#https://github.com/}"; repo="${repo%/}"; repo="${repo%.git}"
+            if ! [[ "${repo}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+              echo "::error title=CONTENT_REPO ungültig::Erwartet owner/repo oder https://github.com/owner/repo, gefunden: ${CONTENT_REPO}"
+              exit 1
+            fi
+            echo "repo=${repo}" >> "$GITHUB_OUTPUT"
             echo "use=true" >> "$GITHUB_OUTPUT"
             if [ "${HAS_CONTENT_TOKEN}" != "true" ]; then
               echo "::notice title=Ohne CONTENT_REPO_TOKEN::Checkout mit github.token, das klappt nur bei einem öffentlichen Content-Repo."
@@ -102,7 +109,7 @@ jobs:
         if: ${{ steps.content.outputs.use == 'true' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: ${{ vars.CONTENT_REPO }}
+          repository: ${{ steps.content.outputs.repo }}
           # Bei repository_dispatch genau den Stand bauen, der den Neubau ausgelöst hat
           ref: ${{ github.event.client_payload.sha || '' }}
           token: ${{ secrets.CONTENT_REPO_TOKEN || github.token }}
@@ -112,7 +119,7 @@ jobs:
       - name: Inhalte anzeigen
         if: ${{ steps.content.outputs.use == 'true' }}
         env:
-          CONTENT_REPO: ${{ vars.CONTENT_REPO }}
+          CONTENT_REPO: ${{ steps.content.outputs.repo }}
         run: |
           echo "Content-Repo ${CONTENT_REPO} @ $(git -C content rev-parse --short HEAD)"
           for d in blog tutorials temp protect; do
