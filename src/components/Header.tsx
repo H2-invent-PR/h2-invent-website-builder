@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
 import { Close, Menu, Search } from "./Icons";
 import { NAV, PRODUCTS, SERVICES, SITE } from "@/site.config";
 import manifest from "@/generated/images.json";
@@ -9,9 +10,36 @@ const logo = (manifest as Record<string, { sizes: { src: string; width: number; 
   "logo:h2-invent"
 ]!.sizes[0]!;
 
+/**
+ * Links auf die Startseite bzw. Abschnitte der Startseite ("/", "/#branchen"), wenn man schon auf der Startseite ist.
+ * Next.js scrollt dann nicht von selbst, weil sich der Pfad nicht ändert. Gibt true zurück, wenn behandelt.
+ */
+export function scrollOnSamePage(href: string, win: Window = window): boolean {
+  const [pathPart, id] = href.split("#");
+  if ((pathPart || "/") !== win.location.pathname) return false;
+  const behavior: ScrollBehavior = win.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  if (id) {
+    const el = win.document.getElementById(id);
+    if (!el) return false;
+    el.scrollIntoView({ behavior, block: "start" });
+  } else {
+    win.scrollTo({ top: 0, behavior });
+  }
+  win.history.replaceState(win.history.state, "", id ? `/#${id}` : pathPart || "/");
+  return true;
+}
+
 export function Header() {
   const [small, setSmall] = useState(false);
   const [open, setOpen] = useState(false);
+  const [menuTop, setMenuTop] = useState(64);
+  const headerRef = useRef<HTMLElement>(null);
+
+  const go = (href: string) => (e: MouseEvent<HTMLAnchorElement>) => {
+    setOpen(false);
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    if (scrollOnSamePage(href)) e.preventDefault();
+  };
   useEffect(() => {
     const on = () => setSmall(window.scrollY > 40);
     on();
@@ -20,12 +48,31 @@ export function Header() {
   }, []);
   useEffect(() => {
     document.documentElement.style.overflow = open ? "hidden" : "";
+    document.documentElement.toggleAttribute("data-menu-open", open);
+    if (!open) return;
+    // Menü direkt unter der Kopfzeile (88 bzw. 64 px, je nach Scrollstand)
+    setMenuTop(Math.round(headerRef.current?.getBoundingClientRect().bottom ?? 64));
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const onWide = () => desktop.matches && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    desktop.addEventListener("change", onWide);
+    return () => {
+      document.documentElement.style.overflow = "";
+      document.documentElement.removeAttribute("data-menu-open");
+      window.removeEventListener("keydown", onKey);
+      desktop.removeEventListener("change", onWide);
+    };
   }, [open]);
 
   return (
-    <header className="hdr sticky top-0 z-40 border-b border-rule bg-paper/95 backdrop-blur" data-small={small}>
+    <header
+      ref={headerRef}
+      className="hdr sticky top-0 z-40 border-b border-rule bg-paper/95 backdrop-blur"
+      data-small={small}
+    >
       <div className="wrap hdr-in flex items-center gap-14">
-        <Link href="/" aria-label={`${SITE.name}, Startseite`} className="shrink-0">
+        <Link href="/" aria-label={`${SITE.name}, Startseite`} className="shrink-0" onClick={go("/")}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={logo.src}
@@ -71,7 +118,7 @@ export function Header() {
             </div>
           </div>
           {NAV.map((n) => (
-            <Link key={n.href} className="nl" href={n.href}>
+            <Link key={n.href} className="nl" href={n.href} onClick={go(n.href)}>
               {n.label}
             </Link>
           ))}
@@ -95,36 +142,39 @@ export function Header() {
           </button>
         </div>
       </div>
-      {open && (
-        <div
-          id="mobilmenue"
-          className="pop fixed inset-x-0 bottom-0 top-16 z-50 flex flex-col overflow-auto bg-paper lg:hidden"
-        >
-          <nav aria-label="Mobile Navigation" className="flex-1 px-5">
-            <p className="pt-5 text-[13px] text-ink-2">Produkte</p>
-            {PRODUCTS.map((p) => (
-              <Link key={p.slug} href={p.href} onClick={() => setOpen(false)} className="block py-2 text-lg text-ink">
-                {p.name}
-              </Link>
-            ))}
-            {NAV.map((n) => (
-              <Link
-                key={n.href}
-                href={n.href}
-                onClick={() => setOpen(false)}
-                className="mt-2 block border-t border-rule py-4 font-display text-[22px] font-bold text-ink"
-              >
-                {n.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="grid gap-2.5 border-t border-rule px-5 pb-6 pt-4">
-            <a href={`tel:${SITE.phoneIntl}`} className="btn btn-red">
-              Anrufen: {SITE.phone}
-            </a>
-          </div>
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div
+            id="mobilmenue"
+            style={{ top: menuTop }}
+            className="pop fixed inset-x-0 bottom-0 z-50 flex flex-col overflow-auto bg-paper lg:hidden"
+          >
+            <nav aria-label="Mobile Navigation" className="flex-1 px-5">
+              <p className="pt-5 text-[13px] text-ink-2">Produkte</p>
+              {PRODUCTS.map((p) => (
+                <Link key={p.slug} href={p.href} onClick={go(p.href)} className="block py-2 text-lg text-ink">
+                  {p.name}
+                </Link>
+              ))}
+              {NAV.map((n) => (
+                <Link
+                  key={n.href}
+                  href={n.href}
+                  onClick={go(n.href)}
+                  className="mt-2 block border-t border-rule py-4 font-display text-[22px] font-bold text-ink"
+                >
+                  {n.label}
+                </Link>
+              ))}
+            </nav>
+            <div className="grid gap-2.5 border-t border-rule px-5 pb-6 pt-4">
+              <a href={`tel:${SITE.phoneIntl}`} className="btn btn-red">
+                Anrufen: {SITE.phone}
+              </a>
+            </div>
+          </div>,
+          document.body,
+        )}
     </header>
   );
 }
