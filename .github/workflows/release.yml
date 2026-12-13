@@ -79,14 +79,45 @@ jobs:
           echo "chat_tags=${tags//${IMAGE}/${CHAT_IMAGE}}" >> "$GITHUB_OUTPUT"
           echo "Image-Tags: ${tags}"
 
+      # Content-Repo: geladen, sobald die Variable CONTENT_REPO gesetzt ist. Das Token ist optional
+      # (ohne Token reicht github.token, das aber nur öffentliche Repos lesen kann).
+      # Ohne Variable baut das Image mit content-sample und meldet das im Log.
+      - name: Content-Repo prüfen
+        id: content
+        if: ${{ steps.meta.outputs.skip != 'true' }}
+        env:
+          CONTENT_REPO: ${{ vars.CONTENT_REPO }}
+        run: |
+          if [ -z "${CONTENT_REPO}" ]; then
+            echo "::warning title=Beispielinhalte::Variable CONTENT_REPO ist nicht gesetzt, das Image enthält nur content-sample."
+            echo "use=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "use=true" >> "$GITHUB_OUTPUT"
+            if [ "${HAS_CONTENT_TOKEN}" != "true" ]; then
+              echo "::notice title=Ohne CONTENT_REPO_TOKEN::Checkout mit github.token, das klappt nur bei einem öffentlichen Content-Repo."
+            fi
+          fi
+
       - name: Content-Repo auschecken
-        if: ${{ steps.meta.outputs.skip != 'true' && vars.CONTENT_REPO != '' && env.HAS_CONTENT_TOKEN == 'true' }}
+        if: ${{ steps.content.outputs.use == 'true' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ vars.CONTENT_REPO }}
-          token: ${{ secrets.CONTENT_REPO_TOKEN }}
+          # Bei repository_dispatch genau den Stand bauen, der den Neubau ausgelöst hat
+          ref: ${{ github.event.client_payload.sha || '' }}
+          token: ${{ secrets.CONTENT_REPO_TOKEN || github.token }}
           path: content
           persist-credentials: false
+
+      - name: Inhalte anzeigen
+        if: ${{ steps.content.outputs.use == 'true' }}
+        env:
+          CONTENT_REPO: ${{ vars.CONTENT_REPO }}
+        run: |
+          echo "Content-Repo ${CONTENT_REPO} @ $(git -C content rev-parse --short HEAD)"
+          for d in blog tutorials temp protect; do
+            printf '%-10s %s Einträge\n' "$d" "$(find "content/$d" -name index.md 2>/dev/null | wc -l)"
+          done
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         if: ${{ steps.meta.outputs.skip != 'true' }}
@@ -114,6 +145,7 @@ jobs:
           labels: ${{ steps.labels.outputs.labels }}
           build-args: |
             SITE_URL=${{ vars.SITE_URL || 'https://h2-invent.com' }}
+            REQUIRE_CONTENT=${{ steps.content.outputs.use }}
           provenance: mode=max
           sbom: true
 

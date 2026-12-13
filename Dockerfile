@@ -11,6 +11,9 @@ COPY . .
 # Inhalte liegen im Build-Kontext unter ./content (CI checkt das Content-Repo dort aus).
 # Fehlt der Ordner, baut das Image mit content-sample.
 ARG SITE_URL=https://h2-invent.com
+# Release setzt true: ohne ./content (Checkout des Content-Repos) bricht der Build ab
+ARG REQUIRE_CONTENT=false
+ENV REQUIRE_CONTENT=${REQUIRE_CONTENT}
 ENV SITE_URL=${SITE_URL}
 RUN npm run build \
  && find out -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.json' -o -name '*.xml' -o -name '*.txt' -o -name '*.svg' -o -name '*.md' \) -size +512c \

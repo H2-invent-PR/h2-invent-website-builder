@@ -103,3 +103,19 @@ services:
       SITE_INDEX_URL: http://website:8080/search.json
     env_file: chat.env # enthält MISTRAL_API_KEY, nicht ins Repo
 ```
+
+## Inhalte im Release
+
+Ist die Variable `CONTENT_REPO` gesetzt, laden CI und Release das Content-Repo immer nach `./content`.
+`CONTENT_REPO_TOKEN` ist optional: ohne Token liest der Checkout mit `github.token`, das reicht nur für ein
+öffentliches Content-Repo. Der Release baut dann mit `REQUIRE_CONTENT=true`, schlägt der Checkout fehl,
+bricht der Release ab statt Beispielinhalte auszuliefern. Ohne Variable bauen CI und Release mit
+`content-sample/`, der Release meldet das als Warnung.
+
+| Typ                     | Name                 | Wert                                                                                    |
+| ----------------------- | -------------------- | --------------------------------------------------------------------------------------- |
+| Variable (nicht Secret) | `CONTENT_REPO`       | `holzi1005/h2-invent-website-content`                                                   |
+| Secret                  | `CONTENT_REPO_TOKEN` | Fine-grained Token, nur Content-Repo, „Contents: read“ (bei öffentlichem Repo optional) |
+
+Bei `repository_dispatch` aus dem Content-Repo wird genau der Commit aus `client_payload.sha` gebaut.
+Im Log zeigt der Schritt „Inhalte anzeigen“ Commit und Anzahl der Einträge je Bereich.
