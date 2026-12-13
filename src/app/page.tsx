@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Img, Logo } from "@/components/Img";
 import { Arrow, Hand } from "@/components/Icons";
@@ -7,6 +8,8 @@ import { PostCard } from "@/components/PostCard";
 import { ChatPanel } from "@/components/Chat";
 import { getSection } from "@/lib/content";
 import { SERVICES, SITE } from "@/site.config";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const INDUSTRIES = [
   ["Behörden und Ministerien", "Betrieb nach BSI-Vorgaben, auf Wunsch On-Premise."],
