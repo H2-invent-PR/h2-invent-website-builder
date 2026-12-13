@@ -94,6 +94,7 @@ export const NAV = [
   { label: "Blog", href: "/blog/" },
   { label: "Tutorials", href: "/tutorials/" },
   { label: "Über uns", href: "/ueber-uns/" },
+  { label: "Karriere", href: "/karriere/" },
 ] as const;
 
 /** Routen, die als Code im Repo liegen. temp-Seiten dürfen diese Pfade nicht belegen. */
