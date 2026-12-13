@@ -55,6 +55,51 @@ Ohne `CONTENT_REPO_TOKEN` baut CI mit `content-sample/`.
 
 ## KI-Assistent
 
-Die Website ruft `/api/chat` erst nach Zustimmung im Cookie-Hinweis auf. Der Chat-Proxy mit dem Mistral-Schlüssel
-ist ein eigener Dienst und noch nicht Teil dieses Repos; bis dahin antwortet nginx mit 503.
-Offene Entscheidung: welche Quellen der Assistent nutzt (nur öffentliche Inhalte oder zusätzlich interne).
+Die Website ruft `/api/chat` erst nach Zustimmung im Cookie-Hinweis auf. nginx leitet die Anfrage an den
+Chat-Proxy weiter (`chat-proxy/`, Image `reg.h2-invent.com/h2-invent-website/chat-proxy:<version>`). Der Proxy
+fragt einen Agenten in Mistral AI über die Conversations-API (`POST /v1/conversations` mit `agent_id`,
+`store: false`). Wissensbasis und Verhalten des Agenten (Library, Anweisungen, Modell) werden in Mistral gepflegt.
+
+```
+Browser ──POST /api/chat──▶ nginx (Port 8080) ──▶ chat-proxy (Port 8081) ──▶ api.mistral.ai
+```
+
+Der Proxy läuft als Benutzer 1000 ohne Abhängigkeiten und darf ein schreibgeschütztes Dateisystem haben.
+
+| Env-Variable (Chat-Proxy) | Standard                    | Zweck                                                             |
+| ------------------------- | --------------------------- | ----------------------------------------------------------------- |
+| `MISTRAL_API_KEY`         | –                           | Pflicht, nur als Secret                                           |
+| `MISTRAL_AGENT_ID`        | –                           | Pflicht, ID des Agenten (`ag_…`)                                  |
+| `SITE_URL`                | `https://h2-invent.com`     | Nur Anfragen mit diesem `Origin` werden beantwortet               |
+| `SITE_INDEX_URL`          | leer                        | z. B. `http://website:8080/search.json`, ordnet Quellen Seiten zu |
+| `RATE_LIMIT_PER_MINUTE`   | `10`                        | Fragen je Client und Minute                                       |
+| `RATE_LIMIT_PER_DAY`      | `100`                       | Fragen je Client und Tag                                          |
+| `MISTRAL_TIMEOUT_MS`      | `30000`                     | Zeitlimit für Mistral                                             |
+| `MISTRAL_API_URL`         | `https://api.mistral.ai/v1` | nur für Tests ändern                                              |
+
+| Env-Variable (Website) | Standard         | Zweck                                                         |
+| ---------------------- | ---------------- | ------------------------------------------------------------- |
+| `CHAT_PROXY_UPSTREAM`  | `127.0.0.1:8081` | Adresse des Chat-Proxys (Sidecar oder Service)                |
+| `REAL_IP_FROM`         | `127.0.0.1`      | Netz des Ingress; nötig, damit Rate-Limits je Besucher zählen |
+
+Schutz: nur `POST`, nur JSON bis 16 KB, höchstens 8 Nachrichten zu je 1.000 Zeichen, Origin-Prüfung,
+Rate-Limit in nginx (20 je Minute und IP) und im Proxy. Fragen werden nicht protokolliert, nur Fehler.
+Quellen werden nur ausgegeben, wenn sie auf öffentliche Seiten der Website zeigen (nie `/protect`).
+Ist der Proxy nicht erreichbar, antwortet nginx mit 503 und die Website zeigt die Telefonnummer.
+
+Beispiel (Docker Compose):
+
+```yaml
+services:
+  website:
+    image: reg.h2-invent.com/h2-invent-website/nextjs:latest
+    environment:
+      CHAT_PROXY_UPSTREAM: chat:8081
+  chat:
+    image: reg.h2-invent.com/h2-invent-website/chat-proxy:latest
+    read_only: true
+    environment:
+      MISTRAL_AGENT_ID: ag_…
+      SITE_INDEX_URL: http://website:8080/search.json
+    env_file: chat.env # enthält MISTRAL_API_KEY, nicht ins Repo
+```

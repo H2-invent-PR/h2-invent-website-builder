@@ -1,0 +1,37 @@
+// Typen für handler.mjs (für Tests in TypeScript)
+export type Role = "user" | "assistant";
+export type Message = { role: Role; content: string };
+export type Source = { title: string; href: string };
+export type Ref = { title: string; url: string };
+export type Config = {
+  apiKey: string;
+  agentId: string;
+  apiUrl: string;
+  port: number;
+  perMinute: number;
+  perDay: number;
+  timeoutMs: number;
+  siteOrigin: string;
+  siteIndexUrl: string;
+};
+export type ChatRequest = { method: string; client: string; origin?: string; contentType?: string; body: string };
+export type ChatResponse = { status: number; body: Record<string, unknown> };
+
+export declare const LIMITS: Readonly<{ maxMessages: number; maxChars: number; maxBody: number }>;
+export declare function loadConfig(env: Record<string, string | undefined>): Config;
+export declare function validate(body: unknown): { ok: true; messages: Message[] } | { ok: false; error: string };
+export declare function createRateLimiter(
+  opts: { perMinute: number; perDay: number },
+  now?: () => number,
+): { allow(key: string): boolean };
+export declare function parseResponse(data: unknown): { text: string; refs: Ref[] };
+export declare function mapSources(refs: Ref[], siteOrigin: string, index: { href: string; title: string }[]): Source[];
+export declare function askAgent(
+  cfg: Pick<Config, "apiUrl" | "apiKey" | "agentId" | "timeoutMs">,
+  messages: Message[],
+  fetchImpl: typeof fetch,
+): Promise<{ text: string; refs: Ref[] }>;
+export declare function createChatHandler(
+  cfg: Config,
+  deps: { fetch: typeof fetch; log?: (msg: string) => void; now?: () => number },
+): (req: ChatRequest) => Promise<ChatResponse>;

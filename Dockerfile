@@ -26,5 +26,9 @@ COPY --from=build --chown=101:101 /app/out /usr/share/nginx/html
 USER 101
 # oauth2-proxy für /protect (Sidecar oder Service). Ohne erreichbaren Proxy bleibt /protect gesperrt.
 ENV OAUTH2_PROXY_UPSTREAM=127.0.0.1:4180
+# Chat-Proxy für den KI-Assistenten (Sidecar oder Service). Ohne ihn antwortet /api/chat mit 503.
+ENV CHAT_PROXY_UPSTREAM=127.0.0.1:8081
+# Netz des Ingress/Reverse-Proxys, dem X-Forwarded-For geglaubt wird
+ENV REAL_IP_FROM=127.0.0.1
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1
