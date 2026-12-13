@@ -181,6 +181,7 @@ export function ChatWidget() {
         aria-label={open ? "KI-Assistent schließen" : "KI-Assistent öffnen"}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
+        data-chat-fab
         className="fixed bottom-4 right-4 z-[55] flex h-14 items-center gap-2.5 bg-ink px-5 font-display text-[15px] font-semibold text-paper shadow-[0_12px_32px_-8px_var(--shadow)] transition-transform hover:scale-105 sm:bottom-7 sm:right-7 sm:h-[60px]"
       >
         <ChatIcon />

@@ -164,6 +164,15 @@
   .hdr {
     animation: down 600ms var(--ease) both;
   }
+  /* Chat-Button verdeckt sonst "Anrufen" im offenen Mobilmenü */
+  /* !important: Utility-Klassen (flex) liegen in einer späteren Ebene und würden sonst gewinnen */
+  html[data-menu-open] [data-chat-fab] {
+    display: none !important;
+  }
+  /* Sprungziele nicht unter der fixierten Kopfzeile verstecken */
+  [id] {
+    scroll-margin-top: 96px;
+  }
   .hdr-in {
     height: 88px;
     transition: height 250ms var(--ease);
