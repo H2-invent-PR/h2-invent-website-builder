@@ -109,6 +109,7 @@ export const CODE_ROUTES = [
   "/loesungen/keycloak/",
   "/loesungen/hardened-kubernetes/",
   "/karriere/",
+  "/ueber-uns/technologien/",
   "/blog/",
   "/tutorials/",
   "/suche/",

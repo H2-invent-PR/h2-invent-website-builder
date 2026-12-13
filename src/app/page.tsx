@@ -31,7 +31,7 @@ const STATS = [
   ["2019", "gegründet in Lörrach"],
   ["3", "eigene Open-Source-Produkte"],
   ["6", "Schulträger verwalten ihre Betreuung mit SKiB"],
-  ["[ZAHL]", "Konferenzminuten pro Monat auf Meetling"],
+  ["10 Mio.+", "Konferenzminuten pro Monat"],
 ] as const;
 
 const PROJECTS = [

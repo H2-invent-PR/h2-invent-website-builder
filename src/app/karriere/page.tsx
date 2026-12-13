@@ -136,6 +136,12 @@ export default function Page() {
         <Link href="/loesungen/" className="arr ul mt-8 inline-flex items-center gap-2 font-display font-semibold">
           Unsere Lösungen ansehen <Arrow />
         </Link>
+        <Link
+          href="/ueber-uns/technologien/"
+          className="arr ul ml-8 mt-8 inline-flex items-center gap-2 font-display font-semibold"
+        >
+          Unser Tech-Stack <Arrow />
+        </Link>
       </section>
 
       <section className="mt-24 bg-tint lg:mt-28" aria-label="Offene Stellen">
