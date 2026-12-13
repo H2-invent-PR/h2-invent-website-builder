@@ -235,7 +235,11 @@ export default async function Home() {
             <dl className="mt-9 border-t border-rule-2">
               {SERVICES.map((s) => (
                 <div key={s.name} className="flex flex-col gap-1 border-b border-rule-2 py-4 sm:flex-row sm:gap-6">
-                  <dt className="w-[210px] shrink-0 font-display text-lg font-bold">{s.name}</dt>
+                  <dt className="w-[210px] shrink-0 font-display text-lg font-bold">
+                    <Link className="ul" href={s.href}>
+                      {s.name}
+                    </Link>
+                  </dt>
                   <dd className="text-ink-2">{s.teaser}</dd>
                 </div>
               ))}

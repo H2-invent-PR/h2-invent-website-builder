@@ -12,9 +12,11 @@ export const SITE = {
   phone: "07621 9515700",
   phoneIntl: "+4976219515700",
   address: { street: "Gewerbestraße 9", zip: "79539", city: "Lörrach", country: "DE" },
+  // Profile wie auf der bisherigen Website
   social: [
-    { label: "LinkedIn", href: "https://www.linkedin.com/company/h2-invent/" },
-    { label: "Instagram", href: "https://www.instagram.com/h2invent/" },
+    { label: "LinkedIn", href: "https://www.linkedin.com/company/88966827" },
+    { label: "Instagram", href: "https://www.instagram.com/videocalls.mit.meetling_by.h2" },
+    { label: "Facebook", href: "https://www.facebook.com/people/H2-invent-GmbH/100086395461975/" },
   ],
   // Chat-Proxy (siehe chat-proxy/). Leer = Chat zeigt nur den Hinweis zum Anrufen.
   chatEndpoint: process.env.NEXT_PUBLIC_CHAT_ENDPOINT ?? "/api/chat",
@@ -39,16 +41,25 @@ export const PRODUCTS = [
     slug: "skib",
     name: "Unsere Schulkindbetreuung",
     logo: "logo:skib",
-    href: "https://unsere-schulkindbetreuung.de/",
+    href: "/produkte/unsere-schulkindbetreuung/",
     teaser: "Ganztagsbetreuung verwalten",
   },
 ] as const;
 
+// Seiten der Dienstleistungen liegen als temp-Seiten im Content-Repo (Adressen wie auf der bisherigen Website)
 export const SERVICES = [
-  { name: "Element Messenger", teaser: "Chat auf Basis von Matrix, Ende-zu-Ende-verschlüsselt" },
-  { name: "Nextcloud", teaser: "Dateien teilen und gemeinsam bearbeiten" },
-  { name: "Keycloak", teaser: "Eine Anmeldung für alle Anwendungen" },
-  { name: "Hardened Kubernetes", teaser: "Gehärtet nach Empfehlungen des BSI" },
+  {
+    name: "Element Messenger",
+    href: "/dienstleistungen/element-messenger/",
+    teaser: "Chat auf Basis von Matrix, Ende-zu-Ende-verschlüsselt",
+  },
+  { name: "Nextcloud", href: "/dienstleistungen/nextcloud/", teaser: "Dateien teilen und gemeinsam bearbeiten" },
+  { name: "Keycloak", href: "/dienstleistungen/keycloak/", teaser: "Eine Anmeldung für alle Anwendungen" },
+  {
+    name: "Hardened Kubernetes",
+    href: "/dienstleistungen/hardened-kubernetes/",
+    teaser: "Gehärtet nach Empfehlungen des BSI",
+  },
 ] as const;
 
 export const NAV = [
@@ -56,6 +67,7 @@ export const NAV = [
   { label: "Projekte", href: "/#projekte" },
   { label: "Blog", href: "/blog/" },
   { label: "Tutorials", href: "/tutorials/" },
+  { label: "Über uns", href: "/ueber-uns/" },
 ] as const;
 
 /** Routen, die als Code im Repo liegen. temp-Seiten dürfen diese Pfade nicht belegen. */

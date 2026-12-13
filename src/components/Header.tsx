@@ -59,10 +59,12 @@ export function Header() {
                 <div>
                   <p className="mb-3.5 text-[13px] text-ink-2">Plattform und Betrieb</p>
                   {SERVICES.map((s) => (
-                    <div key={s.name} className="mb-3.5">
-                      <span className="block font-display text-base font-semibold text-ink">{s.name}</span>
+                    <Link key={s.name} href={s.href} className="group mb-3.5 block text-ink">
+                      <span className="block font-display text-base font-semibold group-hover:text-signal">
+                        {s.name}
+                      </span>
                       <span className="text-sm text-ink-2">{s.teaser}</span>
-                    </div>
+                    </Link>
                   ))}
                 </div>
               </div>

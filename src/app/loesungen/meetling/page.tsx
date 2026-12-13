@@ -125,7 +125,7 @@ export default function Page() {
               Dazu kommen eine Chrome-Extension und bessere Werkzeuge für die Fehlersuche.
             </p>
             <Link
-              href="/blog/meetling-1-5/"
+              href="/blog/meetling-release-15/"
               className="arr ul mt-7 inline-flex items-center gap-2 font-display font-semibold"
             >
               Versionshinweise lesen <Arrow />
