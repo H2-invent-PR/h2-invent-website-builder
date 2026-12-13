@@ -73,9 +73,8 @@ export default function Page() {
         <div className="grid min-h-[560px] md:grid-cols-2">
           <div className="flex justify-end">
             <div className="w-full max-w-[660px] px-5 pb-20 pt-14 sm:px-10">
-              <p className="font-display text-sm font-semibold uppercase tracking-wider text-ink-2">Karriere</p>
-              <div className="bar hx-bar mt-9" />
-              <h1 className="hx-1 mt-6 text-[clamp(36px,4.2vw,60px)] font-bold leading-[1.06] [hyphens:auto]">
+              <div className="bar hx-bar" />
+              <h1 className="hx-1 mt-6 text-[clamp(36px,4.2vw,60px)] font-bold leading-[1.06] text-balance">
                 Software, die vertraulich bleibt
               </h1>
               <p className="hx-2 mt-6 max-w-[520px] text-xl leading-relaxed text-ink-2">
