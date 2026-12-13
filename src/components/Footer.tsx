@@ -53,6 +53,11 @@ export function Footer({ links }: { links: { href: string; title: string }[] }) 
               </Link>
             </li>
             <li>
+              <Link className="ul text-ink-2" href="/ueber-uns/technologien/">
+                Technologien
+              </Link>
+            </li>
+            <li>
               <Link className="ul text-ink-2" href="/faq/">
                 FAQ
               </Link>
