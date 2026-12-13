@@ -58,30 +58,30 @@ export const PRODUCTS = [
     slug: "jitsi-admin",
     name: "Jitsi Admin",
     logo: "logo:jitsi-admin",
-    href: "https://jitsi-admin.de/",
+    href: "/loesungen/jitsi-admin/",
     teaser: "Jitsi verwalten und betreiben",
   },
   {
     slug: "skib",
     name: "Unsere Schulkindbetreuung",
     logo: "logo:skib",
-    href: "/produkte/unsere-schulkindbetreuung/",
+    href: "/loesungen/skib/",
     teaser: "Ganztagsbetreuung verwalten",
   },
 ] as const;
 
-// Seiten der Dienstleistungen liegen als temp-Seiten im Content-Repo (Adressen wie auf der bisherigen Website)
+// Gestaltete Seiten unter /loesungen/<slug>/ (Inhalte in src/lib/solutions.ts)
 export const SERVICES = [
   {
     name: "Element Messenger",
-    href: "/dienstleistungen/element-messenger/",
+    href: "/loesungen/element-messenger/",
     teaser: "Chat auf Basis von Matrix, Ende-zu-Ende-verschlüsselt",
   },
-  { name: "Nextcloud", href: "/dienstleistungen/nextcloud/", teaser: "Dateien teilen und gemeinsam bearbeiten" },
-  { name: "Keycloak", href: "/dienstleistungen/keycloak/", teaser: "Eine Anmeldung für alle Anwendungen" },
+  { name: "Nextcloud", href: "/loesungen/nextcloud/", teaser: "Dateien teilen und gemeinsam bearbeiten" },
+  { name: "Keycloak", href: "/loesungen/keycloak/", teaser: "Eine Anmeldung für alle Anwendungen" },
   {
     name: "Hardened Kubernetes",
-    href: "/dienstleistungen/hardened-kubernetes/",
+    href: "/loesungen/hardened-kubernetes/",
     teaser: "Gehärtet nach Empfehlungen des BSI",
   },
 ] as const;
@@ -95,7 +95,20 @@ export const NAV = [
 ] as const;
 
 /** Routen, die als Code im Repo liegen. temp-Seiten dürfen diese Pfade nicht belegen. */
-export const CODE_ROUTES = ["/", "/loesungen/meetling/", "/blog/", "/tutorials/", "/suche/"];
+export const CODE_ROUTES = [
+  "/",
+  "/loesungen/",
+  "/loesungen/meetling/",
+  "/loesungen/jitsi-admin/",
+  "/loesungen/skib/",
+  "/loesungen/element-messenger/",
+  "/loesungen/nextcloud/",
+  "/loesungen/keycloak/",
+  "/loesungen/hardened-kubernetes/",
+  "/blog/",
+  "/tutorials/",
+  "/suche/",
+];
 export const RESERVED_PREFIXES = ["/blog/", "/tutorials/", "/protect/", "/loesungen/", "/img/", "/content/", "/_next/"];
 
 /** Entscheidungen zu Suchmaschinen und Sprachmodellen. */

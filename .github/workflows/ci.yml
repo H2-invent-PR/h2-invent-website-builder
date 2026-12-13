@@ -108,6 +108,7 @@ jobs:
           # Alte Adressen werden umgeleitet
           curl -sI http://127.0.0.1:8080/datenschutzhinweis/ | grep -qi '^location: /datenschutz/'
           curl -sI http://127.0.0.1:8080/produkte/meetling/ | grep -qi '^location: /loesungen/meetling/'
+          curl -sI http://127.0.0.1:8080/dienstleistungen/keycloak/ | grep -qi '^location: /loesungen/keycloak/'
           # Ohne Chat-Proxy antwortet /api/chat mit 503 (nicht 502), GET ist gesperrt
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{}' http://127.0.0.1:8080/api/chat)" = "503"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/chat)" = "403"
