@@ -102,13 +102,22 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // Markdown-Fassungen und llms-full.txt (ohne geschützten Bereich)
   const siteUrl = (process.env.SITE_URL ?? "https://h2-invent.com").replace(/\/$/, "");
   const { pages: mdPages } = await exportForLlms({ out: OUT, content: CONTENT, siteUrl });
-  // Tote interne Links (z. B. auf umbenannte Blogbeiträge) brechen den Build ab
-  errors.push(...(await findBrokenLinks(OUT, siteUrl)));
+  // Tote interne Links (z. B. auf umbenannte Blogbeiträge) brechen den Build ab.
+  // Mit content-sample (Fork, CONTENT_REPO nicht gesetzt) fehlen die Content-Seiten, auf die
+  // Menü und Footer verlinken: dann nur warnen.
+  const broken = await findBrokenLinks(OUT, siteUrl);
+  const source = await fs.readFile(path.join(CONTENT, "source.txt"), "utf8").catch(() => "");
+  if (source.trim() === "content-sample") {
+    if (broken.length)
+      console.warn(
+        `Warnung (content-sample): ${broken.length} Links ohne Ziel, z. B.\n${broken.slice(0, 5).join("\n")}`,
+      );
+  } else errors.push(...broken);
   if (errors.length) {
     console.error(`Build abgebrochen:\n${errors.join("\n")}`);
     process.exit(1);
   }
   console.log(
-    `Nachbearbeitung fertig: ${pages} Seiten mit CSP, ${mdPages.length} Markdown-Fassungen, keine externen Ressourcen, keine toten Links.`,
+    `Nachbearbeitung fertig: ${pages} Seiten mit CSP, ${mdPages.length} Markdown-Fassungen, keine externen Ressourcen${source.trim() === "content-sample" ? "" : ", keine toten Links"}.`,
   );
 }
