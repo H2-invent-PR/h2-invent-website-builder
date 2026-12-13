@@ -1,0 +1,190 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  createChatHandler,
+  createRateLimiter,
+  loadConfig,
+  mapSources,
+  parseResponse,
+  validate,
+} from "../../chat-proxy/src/handler.mjs";
+
+const ENV = {
+  MISTRAL_API_KEY: "test-key-synthetisch",
+  MISTRAL_AGENT_ID: "ag_test",
+  SITE_URL: "https://example.org",
+  SITE_INDEX_URL: "http://web:8080/search.json",
+  RATE_LIMIT_PER_MINUTE: "2",
+  RATE_LIMIT_PER_DAY: "3",
+};
+const INDEX = [
+  { href: "/blog/beispiel/", title: "Beispiel-Beitrag" },
+  { href: "/loesungen/produkt/", title: "Produkt" },
+];
+const answer = (content: unknown) => ({
+  outputs: [
+    { type: "tool.execution", name: "document_library" },
+    { type: "message.output", role: "assistant", content },
+  ],
+});
+const json = (data: unknown, ok = true, status = 200) =>
+  Promise.resolve({ ok, status, json: () => Promise.resolve(data) } as Response);
+const req = (body: unknown, over: Record<string, unknown> = {}) => ({
+  method: "POST",
+  client: "10.0.0.1",
+  origin: "https://example.org",
+  contentType: "application/json",
+  body: typeof body === "string" ? body : JSON.stringify(body),
+  ...over,
+});
+const ask = { messages: [{ role: "user", content: "Was ist das Produkt?" }] };
+
+function setup(reply: unknown = answer([{ type: "text", text: "Antwort." }]), env = ENV) {
+  const fetch = vi.fn((url: string, _init?: RequestInit) =>
+    url.endsWith("/search.json") ? json(INDEX) : typeof reply === "function" ? reply() : json(reply),
+  );
+  const log = vi.fn();
+  const handle = createChatHandler(loadConfig(env), { fetch: fetch as unknown as typeof globalThis.fetch, log });
+  return { fetch, log, handle };
+}
+
+describe("loadConfig", () => {
+  it("verlangt Schlüssel und Agent", () => {
+    expect(() => loadConfig({})).toThrow(/MISTRAL_API_KEY, MISTRAL_AGENT_ID/);
+  });
+  it("setzt Standardwerte", () => {
+    const c = loadConfig({ MISTRAL_API_KEY: "k", MISTRAL_AGENT_ID: "a" });
+    expect(c).toMatchObject({ port: 8081, perMinute: 10, perDay: 100, siteOrigin: "https://h2-invent.com" });
+    expect(c.apiUrl).toBe("https://api.mistral.ai/v1");
+  });
+});
+
+describe("validate", () => {
+  it("kürzt Nachrichten, entfernt die Begrüßung und behält höchstens acht", () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: `m${i}` }));
+    const r = validate({
+      messages: [{ role: "assistant", content: "Hallo" }, ...many, { role: "user", content: "x".repeat(2000) }],
+    });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.messages.length).toBeLessThanOrEqual(8);
+      expect(r.messages[0]!.role).toBe("user");
+      expect(r.messages.at(-1)!.content).toHaveLength(1000);
+    }
+  });
+  it("lehnt ungültige Eingaben ab", () => {
+    expect(validate(null).ok).toBe(false);
+    expect(validate({ messages: [{ role: "system", content: "x" }] }).ok).toBe(false);
+    expect(validate({ messages: [{ role: "user", content: 1 }] }).ok).toBe(false);
+    expect(
+      validate({
+        messages: [
+          { role: "user", content: "a" },
+          { role: "assistant", content: "b" },
+        ],
+      }).ok,
+    ).toBe(false);
+  });
+});
+
+describe("createRateLimiter", () => {
+  it("begrenzt je Minute und Tag", () => {
+    let t = 0;
+    const l = createRateLimiter({ perMinute: 2, perDay: 3 }, () => t);
+    expect([l.allow("a"), l.allow("a"), l.allow("a")]).toEqual([true, true, false]);
+    expect(l.allow("b")).toBe(true);
+    t = 61_000;
+    expect(l.allow("a")).toBe(true);
+    t = 122_000;
+    expect(l.allow("a")).toBe(false);
+    t = 86_400_000 + 1;
+    expect(l.allow("a")).toBe(true);
+  });
+});
+
+describe("parseResponse und mapSources", () => {
+  it("liest Text und Quellen", () => {
+    const r = parseResponse(
+      answer([
+        { type: "text", text: "Teil 1 " },
+        { type: "tool_reference", title: "beispiel-beitrag.md", url: null },
+        { type: "text", text: "Teil 2" },
+        { type: "tool_reference", title: "x", url: "https://example.org/loesungen/produkt/" },
+        { type: "tool_reference", title: "intern", url: "https://intern.example/wiki" },
+        { type: "tool_reference", title: "geheim", url: "https://example.org/protect/partner/" },
+      ]),
+    );
+    expect(r.text).toBe("Teil 1 Teil 2");
+    expect(mapSources(r.refs, "https://example.org", INDEX)).toEqual([
+      { href: "/blog/beispiel/", title: "Beispiel-Beitrag" },
+      { href: "/loesungen/produkt/", title: "Produkt" },
+    ]);
+  });
+  it("kommt mit Text als String und fehlender Antwort zurecht", () => {
+    expect(parseResponse({ outputs: [{ type: "message.output", content: " Hallo " }] }).text).toBe("Hallo");
+    expect(parseResponse({}).text).toBe("");
+    expect(mapSources([{ title: "x", url: "::" }], "https://example.org", [])).toEqual([]);
+  });
+});
+
+describe("createChatHandler", () => {
+  it("fragt den Agenten ohne Speicherung und liefert Antwort mit Quellen", async () => {
+    const { handle, fetch } = setup(
+      answer([
+        { type: "text", text: "Antwort." },
+        { type: "tool_reference", title: "Produkt" },
+      ]),
+    );
+    const r = await handle(req(ask));
+    expect(r).toEqual({
+      status: 200,
+      body: { answer: "Antwort.", sources: [{ href: "/loesungen/produkt/", title: "Produkt" }] },
+    });
+    const [url, init] = fetch.mock.calls.find((c) => String(c[0]).endsWith("/conversations"))!;
+    expect(url).toBe("https://api.mistral.ai/v1/conversations");
+    const sent = JSON.parse(init!.body as string);
+    expect(sent).toMatchObject({ agent_id: "ag_test", store: false, stream: false });
+    expect(JSON.stringify(r)).not.toContain("test-key-synthetisch");
+  });
+  it("prüft Methode, Herkunft, Typ, Größe und JSON", async () => {
+    const { handle } = setup();
+    expect((await handle(req(ask, { method: "GET" }))).status).toBe(405);
+    expect((await handle(req(ask, { origin: "https://boese.example" }))).status).toBe(403);
+    expect((await handle(req(ask, { contentType: "text/plain" }))).status).toBe(415);
+    expect((await handle(req("x".repeat(20_000)))).status).toBe(413);
+    expect((await handle(req("{kaputt"))).status).toBe(400);
+    expect((await handle(req({ messages: [] }))).status).toBe(400);
+  });
+  it("begrenzt Anfragen je Client", async () => {
+    const { handle } = setup();
+    await handle(req(ask));
+    await handle(req(ask));
+    expect((await handle(req(ask))).status).toBe(429);
+    expect((await handle(req(ask, { client: "10.0.0.2" }))).status).toBe(200);
+  });
+  it("meldet Fehler von Mistral ohne Details und ohne die Frage zu protokollieren", async () => {
+    const { handle, log } = setup(() => json({}, false, 500));
+    const r = await handle(req(ask));
+    expect(r).toEqual({ status: 502, body: { error: "Assistent nicht erreichbar" } });
+    expect(log.mock.calls[0]![0]).not.toContain("Produkt");
+    const leer = setup(answer([]));
+    expect((await leer.handle(req(ask))).status).toBe(502);
+  });
+  it("arbeitet ohne Suchindex und bei nicht erreichbarem Index", async () => {
+    const ohne = setup(
+      answer([
+        { type: "text", text: "A" },
+        { type: "tool_reference", title: "Produkt" },
+      ]),
+      {
+        ...ENV,
+        SITE_INDEX_URL: "",
+      },
+    );
+    expect((await ohne.handle(req(ask))).body).toEqual({ answer: "A", sources: [] });
+    const fetch = vi.fn((url: string) =>
+      url.endsWith("/search.json") ? Promise.reject(new Error("weg")) : json(answer([{ type: "text", text: "B" }])),
+    );
+    const h = createChatHandler(loadConfig(ENV), { fetch: fetch as unknown as typeof globalThis.fetch });
+    expect((await h(req(ask))).body).toEqual({ answer: "B", sources: [] });
+  });
+});
