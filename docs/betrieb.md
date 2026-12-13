@@ -57,8 +57,12 @@ Ohne `CONTENT_REPO_TOKEN` baut CI mit `content-sample/`.
 
 Die Website ruft `/api/chat` erst nach Zustimmung im Cookie-Hinweis auf. nginx leitet die Anfrage an den
 Chat-Proxy weiter (`chat-proxy/`, Image `reg.h2-invent.com/h2-invent-website/chat-proxy:<version>`). Der Proxy
-fragt einen Agenten in Mistral AI über die Conversations-API (`POST /v1/conversations` mit `agent_id`,
-`store: false`). Wissensbasis und Verhalten des Agenten (Library, Anweisungen, Modell) werden in Mistral gepflegt.
+fragt Mistral AI über die Conversations-API (`POST /v1/conversations`, immer mit `store: false`). Zwei Betriebsarten:
+
+- **Ohne Agent (empfohlen):** `MISTRAL_LIBRARY_IDS` setzen. Der Proxy schickt Modell, Anweisungen und das Werkzeug
+  `document_library` mit den Library-IDs bei jeder Frage mit. Nötig, weil Mistral für neue Organisationen keine Agenten
+  der Agents-API v1 mehr anlegt („Creating agents is not available for this organization“).
+- **Mit Agent:** `MISTRAL_AGENT_ID` setzen (bestehender Agent, `ag_…`). Dann gelten Modell und Anweisungen des Agenten.
 
 ```
 Browser ──POST /api/chat──▶ nginx (Port 8080) ──▶ chat-proxy (Port 8081) ──▶ api.mistral.ai
@@ -69,7 +73,11 @@ Der Proxy läuft als Benutzer 1000 ohne Abhängigkeiten und darf ein schreibgesc
 | Env-Variable (Chat-Proxy) | Standard                    | Zweck                                                             |
 | ------------------------- | --------------------------- | ----------------------------------------------------------------- |
 | `MISTRAL_API_KEY`         | –                           | Pflicht, nur als Secret                                           |
-| `MISTRAL_AGENT_ID`        | –                           | Pflicht, ID des Agenten (`ag_…`)                                  |
+| `MISTRAL_LIBRARY_IDS`     | –                           | ID(s) der Library, kommagetrennt (Betrieb ohne Agent)             |
+| `MISTRAL_AGENT_ID`        | –                           | stattdessen: ID eines bestehenden Agenten (`ag_…`)                |
+| `MISTRAL_MODEL`           | `mistral-medium-latest`     | Modell (nur ohne Agent)                                           |
+| `MISTRAL_INSTRUCTIONS`    | deutscher Standardtext      | Anweisungen an das Modell (nur ohne Agent)                        |
+| `MISTRAL_TEMPERATURE`     | `0.3`                       | nur ohne Agent                                                    |
 | `SITE_URL`                | `https://h2-invent.com`     | Nur Anfragen mit diesem `Origin` werden beantwortet               |
 | `SITE_INDEX_URL`          | leer                        | z. B. `http://website:8080/search.json`, ordnet Quellen Seiten zu |
 | `RATE_LIMIT_PER_MINUTE`   | `10`                        | Fragen je Client und Minute                                       |
@@ -99,7 +107,7 @@ services:
     image: reg.h2-invent.com/h2-invent-website/chat-proxy:latest
     read_only: true
     environment:
-      MISTRAL_AGENT_ID: ag_…
+      MISTRAL_LIBRARY_IDS: <library_id>
       SITE_INDEX_URL: http://website:8080/search.json
     env_file: chat.env # enthält MISTRAL_API_KEY, nicht ins Repo
 ```
@@ -129,3 +137,15 @@ Im Log zeigt der Schritt „Inhalte anzeigen“ Commit und Anzahl der Einträge 
 
 Standard ist `ROBOTS_NOINDEX=false` und Training erlaubt. Suchmaschinen und KI-Assistenten, die mit
 Quellenangabe antworten (Googlebot, Bingbot, OAI-SearchBot, Claude-SearchBot, PerplexityBot, …), dürfen immer lesen.
+
+### Library einrichten
+
+1. Library anlegen: in der Mistral-Konsole unter „Libraries“ (auch „Index a website“) oder per API
+   `POST https://api.mistral.ai/v1/libraries` mit `{"name": "h2-invent Website"}`.
+2. Inhalte hochladen, z. B. `https://h2-invent.com/llms-full.txt` (Volltext aller öffentlichen Seiten):
+   `POST /v1/libraries/<library_id>/documents` mit dem Formularfeld `file`.
+3. Warten, bis `GET /v1/libraries/<library_id>/documents/<document_id>/status` „Completed“ meldet.
+4. Library-ID als `MISTRAL_LIBRARY_IDS` beim Chat-Proxy setzen. Eine Library aus Vibe muss ein Org-Admin mit der
+   Organisation teilen, sonst findet die API sie nicht.
+
+Fehler von Mistral stehen mit Status, Code und Meldung im Log des Proxys (`docker logs`), die Fragen nicht.

@@ -1,19 +1,41 @@
-// Chat-Proxy für den KI-Assistenten: nimmt Fragen der Website an und fragt einen Mistral-Agenten
-// (Conversations-API). Der API-Schlüssel bleibt auf dem Server, der Browser spricht nur mit /api/chat.
+// Chat-Proxy für den KI-Assistenten: nimmt Fragen der Website an und fragt Mistral über die
+// Conversations-API. Zwei Betriebsarten:
+//  - mit MISTRAL_AGENT_ID: ein vorhandener Agent (Agents-API v1)
+//  - ohne Agent: Modell, Anweisungen und Library werden bei jeder Anfrage mitgeschickt
+//    (für Organisationen, die keine Agenten mehr anlegen können)
+// Der API-Schlüssel bleibt auf dem Server, der Browser spricht nur mit /api/chat.
 
 export const LIMITS = Object.freeze({ maxMessages: 8, maxChars: 1000, maxBody: 16 * 1024 });
+
+export const DEFAULT_MODEL = "mistral-medium-latest";
+export const DEFAULT_INSTRUCTIONS = [
+  "Du bist der Assistent auf der Website von H2 invent (h2-invent.com).",
+  "Antworte auf Deutsch, knapp und sachlich, in der Sie-Form.",
+  "Suche vor jeder Antwort mit document_library und antworte nur auf Basis der gefundenen Inhalte.",
+  "Wenn die Inhalte die Frage nicht beantworten, sag das und verweise auf das Telefon 07621 9515700.",
+  "Gib keine Preise, Zusagen oder Rechtsauskünfte, die nicht in den Inhalten stehen.",
+].join(" ");
 
 /**
  * Liest die Konfiguration aus Umgebungsvariablen. Fehlt Pflichtangaben, wird ein Fehler geworfen.
  * @param {Record<string, string | undefined>} env
  */
 export function loadConfig(env) {
-  const missing = ["MISTRAL_API_KEY", "MISTRAL_AGENT_ID"].filter((k) => !env[k]);
+  const libraryIds = (env.MISTRAL_LIBRARY_IDS ?? "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const missing = ["MISTRAL_API_KEY"].filter((k) => !env[k]);
+  if (!env.MISTRAL_AGENT_ID && libraryIds.length === 0) missing.push("MISTRAL_AGENT_ID oder MISTRAL_LIBRARY_IDS");
   if (missing.length) throw new Error(`Fehlende Umgebungsvariablen: ${missing.join(", ")}`);
   const siteUrl = new URL(env.SITE_URL ?? "https://h2-invent.com");
   return {
     apiKey: /** @type {string} */ (env.MISTRAL_API_KEY),
-    agentId: /** @type {string} */ (env.MISTRAL_AGENT_ID),
+    agentId: env.MISTRAL_AGENT_ID ?? "",
+    model: env.MISTRAL_MODEL || DEFAULT_MODEL,
+    instructions: env.MISTRAL_INSTRUCTIONS || DEFAULT_INSTRUCTIONS,
+    libraryIds,
+    temperature: Number(env.MISTRAL_TEMPERATURE ?? 0.3),
     apiUrl: (env.MISTRAL_API_URL ?? "https://api.mistral.ai/v1").replace(/\/$/, ""),
     port: Number(env.PORT ?? 8081),
     perMinute: Number(env.RATE_LIMIT_PER_MINUTE ?? 10),
@@ -21,6 +43,27 @@ export function loadConfig(env) {
     timeoutMs: Number(env.MISTRAL_TIMEOUT_MS ?? 30000),
     siteOrigin: siteUrl.origin,
     siteIndexUrl: env.SITE_INDEX_URL ?? "",
+  };
+}
+
+/**
+ * Body für POST /v1/conversations. Mit Agent nur agent_id, sonst Modell, Anweisungen und Library.
+ * @param {{ agentId: string, model: string, instructions: string, libraryIds: string[], temperature: number }} cfg
+ * @param {{role: string, content: string}[]} messages
+ */
+export function conversationBody(cfg, messages) {
+  const base = {
+    inputs: messages.map((m) => ({ role: m.role, content: m.content })),
+    stream: false,
+    store: false,
+  };
+  if (cfg.agentId) return { agent_id: cfg.agentId, ...base };
+  return {
+    model: cfg.model,
+    instructions: cfg.instructions,
+    tools: [{ type: "document_library", library_ids: cfg.libraryIds }],
+    completion_args: { temperature: cfg.temperature },
+    ...base,
   };
 }
 
@@ -132,7 +175,7 @@ function norm(s) {
 
 /**
  * Fragt den Mistral-Agenten. Es wird nichts bei Mistral gespeichert (store: false).
- * @param {{ apiUrl: string, apiKey: string, agentId: string, timeoutMs: number }} cfg
+ * @param {ReturnType<typeof loadConfig>} cfg
  * @param {{role: string, content: string}[]} messages
  * @param {typeof fetch} fetchImpl
  */
@@ -144,15 +187,16 @@ export async function askAgent(cfg, messages, fetchImpl) {
       accept: "application/json",
       authorization: `Bearer ${cfg.apiKey}`,
     },
-    body: JSON.stringify({
-      agent_id: cfg.agentId,
-      inputs: messages.map((m) => ({ role: m.role, content: m.content })),
-      stream: false,
-      store: false,
-    }),
+    body: JSON.stringify(conversationBody(cfg, messages)),
     signal: AbortSignal.timeout(cfg.timeoutMs),
   });
-  if (!res.ok) throw new Error(`Mistral antwortet mit ${res.status}`);
+  if (!res.ok) {
+    // Nur Fehlercode und -meldung von Mistral protokollieren (hilft bei der Einrichtung), nie Eingaben
+    const err = await res.json().catch(() => ({}));
+    const code = typeof err?.code === "number" || typeof err?.code === "string" ? ` (Code ${err.code})` : "";
+    const msg = typeof err?.message === "string" ? `: ${err.message.slice(0, 200)}` : "";
+    throw new Error(`Mistral antwortet mit ${res.status}${code}${msg}`);
+  }
   return parseResponse(await res.json());
 }
 

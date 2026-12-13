@@ -6,6 +6,10 @@ export type Ref = { title: string; url: string };
 export type Config = {
   apiKey: string;
   agentId: string;
+  model: string;
+  instructions: string;
+  libraryIds: string[];
+  temperature: number;
   apiUrl: string;
   port: number;
   perMinute: number;
@@ -17,6 +21,12 @@ export type Config = {
 export type ChatRequest = { method: string; client: string; origin?: string; contentType?: string; body: string };
 export type ChatResponse = { status: number; body: Record<string, unknown> };
 
+export declare const DEFAULT_MODEL: string;
+export declare const DEFAULT_INSTRUCTIONS: string;
+export declare function conversationBody(
+  cfg: Pick<Config, "agentId" | "model" | "instructions" | "libraryIds" | "temperature">,
+  messages: Message[],
+): Record<string, unknown>;
 export declare const LIMITS: Readonly<{ maxMessages: number; maxChars: number; maxBody: number }>;
 export declare function loadConfig(env: Record<string, string | undefined>): Config;
 export declare function validate(body: unknown): { ok: true; messages: Message[] } | { ok: false; error: string };
@@ -27,7 +37,7 @@ export declare function createRateLimiter(
 export declare function parseResponse(data: unknown): { text: string; refs: Ref[] };
 export declare function mapSources(refs: Ref[], siteOrigin: string, index: { href: string; title: string }[]): Source[];
 export declare function askAgent(
-  cfg: Pick<Config, "apiUrl" | "apiKey" | "agentId" | "timeoutMs">,
+  cfg: Config,
   messages: Message[],
   fetchImpl: typeof fetch,
 ): Promise<{ text: string; refs: Ref[] }>;
