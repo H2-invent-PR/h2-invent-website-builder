@@ -28,7 +28,13 @@ export declare function conversationBody(
   messages: Message[],
 ): Record<string, unknown>;
 export declare const LIMITS: Readonly<{ maxMessages: number; maxChars: number; maxBody: number }>;
-export declare function loadConfig(env: Record<string, string | undefined>): Config;
+export declare function describeError(m: unknown): string;
+export declare function cleanSecret(v: string | undefined): string;
+export declare function readApiKey(env: Record<string, string | undefined>, readFile: (path: string) => string): string;
+export declare function loadConfig(
+  env: Record<string, string | undefined>,
+  readFile?: (path: string) => string,
+): Config;
 export declare function validate(body: unknown): { ok: true; messages: Message[] } | { ok: false; error: string };
 export declare function createRateLimiter(
   opts: { perMinute: number; perDay: number },
