@@ -2,7 +2,7 @@
 
 ## Image
 
-`ghcr.io/<org>/h2-invent-website-builder:<version>`. nginx läuft als Benutzer 101 auf Port 8080.
+`reg.h2-invent.com/h2-invent-website/nextjs:<version>`. nginx läuft als Benutzer 101 auf Port 8080.
 Healthcheck: `GET /healthz`. Das Dateisystem kann schreibgeschützt sein, dann brauchen
 `/tmp` und `/etc/nginx/conf.d` ein beschreibbares Volume (emptyDir), weil die Konfiguration beim Start aus
 dem Template erzeugt wird.
@@ -43,11 +43,13 @@ Kubernetes-Secret. Im Keycloak-Client braucht es einen Mapper, der die Gruppen a
 
 ## Einrichtung im Builder-Repo
 
-| Typ      | Name                 | Wert                                                   |
-| -------- | -------------------- | ------------------------------------------------------ |
-| Variable | `CONTENT_REPO`       | z. B. `H2-invent/h2-invent-website-content`            |
-| Variable | `SITE_URL`           | `https://h2-invent.com`                                |
-| Secret   | `CONTENT_REPO_TOKEN` | Fine-grained Token, nur Content-Repo, „Contents: read“ |
+| Typ      | Name                 | Wert                                                                       |
+| -------- | -------------------- | -------------------------------------------------------------------------- |
+| Variable | `CONTENT_REPO`       | z. B. `H2-invent/h2-invent-website-content`                                |
+| Variable | `SITE_URL`           | `https://h2-invent.com`                                                    |
+| Secret   | `CONTENT_REPO_TOKEN` | Fine-grained Token, nur Content-Repo, „Contents: read“                     |
+| Secret   | `REGISTRY_USERNAME`  | Benutzer für `reg.h2-invent.com` (nur Push auf `h2-invent-website/nextjs`) |
+| Secret   | `REGISTRY_PASSWORD`  | Passwort bzw. Token dazu                                                   |
 
 Ohne `CONTENT_REPO_TOKEN` baut CI mit `content-sample/`.
 
