@@ -33,5 +33,7 @@ ENV OAUTH2_PROXY_UPSTREAM=127.0.0.1:4180
 ENV CHAT_PROXY_UPSTREAM=127.0.0.1:8081
 # Netz des Ingress/Reverse-Proxys, dem X-Forwarded-For geglaubt wird
 ENV REAL_IP_FROM=127.0.0.1
+# true auf Test- und Dev-Systemen: robots.txt sperrt alles, jede Antwort trägt X-Robots-Tag: noindex
+ENV ROBOTS_NOINDEX=false
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1

@@ -3,6 +3,14 @@ import { Logo } from "./Img";
 import { PRODUCTS, SITE } from "@/site.config";
 import { CookieSettingsLink } from "./Consent";
 
+/** Kurzer Linktext im Footer: Teil vor dem Doppelpunkt, "Datenschutzerklärung" als "Datenschutz". */
+export function footerLabel(title: string) {
+  return (title.split(":")[0] ?? title)
+    .replace("Datenschutzerklärung", "Datenschutz")
+    .replace("Allgemeine Geschäftsbedingungen", "AGB")
+    .trim();
+}
+
 export function Footer({ links }: { links: { href: string; title: string }[] }) {
   return (
     <footer className="bg-tint text-[15px]">
@@ -45,6 +53,11 @@ export function Footer({ links }: { links: { href: string; title: string }[] }) 
               </Link>
             </li>
             <li>
+              <Link className="ul text-ink-2" href="/faq/">
+                FAQ
+              </Link>
+            </li>
+            <li>
               <Link className="ul text-ink-2" href="/rss.xml">
                 RSS-Feed
               </Link>
@@ -57,6 +70,16 @@ export function Footer({ links }: { links: { href: string; title: string }[] }) 
             <li>
               <a className="ul text-ink-2" href={`tel:${SITE.phoneIntl}`}>
                 Anrufen
+              </a>
+            </li>
+            <li>
+              <a className="ul text-ink-2" href={SITE.statusUrl} rel="noopener noreferrer">
+                Statusseite
+              </a>
+            </li>
+            <li>
+              <a className="ul text-ink-2" href={SITE.jobsUrl} rel="noopener noreferrer">
+                Jobs
               </a>
             </li>
             {SITE.social.map((s) => (
@@ -75,7 +98,7 @@ export function Footer({ links }: { links: { href: string; title: string }[] }) 
         </span>
         {links.map((l) => (
           <Link key={l.href} className="ul text-ink-2" href={l.href}>
-            {l.title.replace("Datenschutzerklärung", "Datenschutz")}
+            {footerLabel(l.title)}
           </Link>
         ))}
         <CookieSettingsLink />

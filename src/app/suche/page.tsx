@@ -3,6 +3,7 @@ import { SearchClient } from "@/components/SearchClient";
 
 export const metadata: Metadata = {
   title: "Suche",
+  description: "Volltextsuche über alle Blogbeiträge, Tutorials und Seiten von H2 invent.",
   robots: { index: false, follow: true },
   alternates: { canonical: "/suche/" },
 };

@@ -3,6 +3,8 @@ import type { Entry } from "@/lib/content";
 import { formatDate } from "@/lib/format";
 import { PostCard } from "./PostCard";
 import { SectionHead } from "./Section";
+import { JsonLd } from "./JsonLd";
+import { articleNode, breadcrumbNode, entryImage, graph, webPageNode, type Crumb } from "@/lib/seo";
 
 export function Article({
   e,
@@ -13,29 +15,24 @@ export function Article({
   related: Entry[];
   crumbs: { href: string; label: string }[];
 }) {
-  const ld = {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: e.title,
-    description: e.description,
-    datePublished: e.date,
-    dateModified: e.updated ?? e.date,
-    author: { "@type": "Organization", name: e.author ?? "H2 invent" },
-    image: e.imageInfo?.src,
-  };
-  const bc = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [...crumbs, { href: e.href, label: e.title }].map((c, i) => ({
-      "@type": "ListItem",
-      position: i + 1,
-      name: c.label,
-      item: c.href,
-    })),
-  };
+  const path = e.href;
+  const trail: Crumb[] = [...crumbs.map((c) => ({ name: c.label, path: c.href })), { name: e.title, path }];
+  const ld = graph(
+    webPageNode({
+      path,
+      name: e.title,
+      description: e.description,
+      image: entryImage(e),
+      crumbs: trail,
+      published: e.date,
+      modified: e.updated ?? e.date,
+    }),
+    articleNode(e),
+    breadcrumbNode(path, trail),
+  );
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([ld, bc]) }} />
+      <JsonLd data={ld} />
       <article>
         <header className="wrap pt-6">
           <nav aria-label="Brotkrumen" className="text-sm text-ink-2">

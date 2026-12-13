@@ -26,7 +26,14 @@ for (const file of await fs.readdir(path.join(ROOT, "assets", "images"))) {
       .toFile(path.join(out, target));
     sizes.push({ src: `/img/${target}`, width: info.width, height: info.height });
   }
-  manifest[name] = { sizes, width: meta.width, height: meta.height };
+  // Vorschaubild für soziale Netzwerke
+  await fs.mkdir(path.join(out, "og"), { recursive: true });
+  await sharp(path.join(ROOT, "assets", "images", file))
+    .rotate()
+    .resize({ width: 1200, height: 630, fit: "cover", position: "attention" })
+    .jpeg({ quality: 80, mozjpeg: true })
+    .toFile(path.join(out, "og", `${name}.jpg`));
+  manifest[name] = { sizes, width: meta.width, height: meta.height, og: `/img/og/${name}.jpg` };
 }
 
 const logoOut = path.join(out, "logos");
@@ -43,6 +50,32 @@ for (const file of await fs.readdir(path.join(ROOT, "assets", "logos"))) {
     width: info.width,
     height: info.height,
   };
+}
+
+// Logo als PNG für strukturierte Daten (Organization.logo) und App-Icons aus dem Favicon
+await sharp(path.join(ROOT, "assets", "logos", "h2-invent.png"))
+  .resize({ height: 160, withoutEnlargement: true })
+  .png({ compressionLevel: 9 })
+  .toFile(path.join(logoOut, "h2-invent.png"));
+const pngMeta = await sharp(path.join(logoOut, "h2-invent.png")).metadata();
+manifest["logo-png:h2-invent"] = {
+  sizes: [{ src: "/img/logos/h2-invent.png", width: pngMeta.width, height: pngMeta.height }],
+  width: pngMeta.width,
+  height: pngMeta.height,
+};
+const icons = path.join(out, "icons");
+await fs.mkdir(icons, { recursive: true });
+const favicon = path.join(ROOT, "public", "favicon.svg");
+for (const [file, size] of [
+  ["apple-touch-icon.png", 180],
+  ["icon-192.png", 192],
+  ["icon-512.png", 512],
+]) {
+  await sharp(favicon, { density: 600 })
+    .resize(size, size)
+    .flatten({ background: { r: 255, g: 255, b: 255 } })
+    .png({ compressionLevel: 9 })
+    .toFile(path.join(icons, file));
 }
 
 await fs.mkdir(path.join(ROOT, "src", "generated"), { recursive: true });

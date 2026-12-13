@@ -119,3 +119,13 @@ bricht der Release ab statt Beispielinhalte auszuliefern. Ohne Variable bauen CI
 
 Bei `repository_dispatch` aus dem Content-Repo wird genau der Commit aus `client_payload.sha` gebaut.
 Im Log zeigt der Schritt „Inhalte anzeigen“ Commit und Anzahl der Einträge je Bereich.
+
+## Suchmaschinen und Sprachmodelle
+
+| Env-Variable                       | Wann                                                         | Wirkung                                                                                                    |
+| ---------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `ROBOTS_NOINDEX` (Laufzeit, nginx) | `true` auf Test- und Dev-Systemen (z. B. dev01)              | robots.txt sperrt alles, jede Antwort trägt `X-Robots-Tag: noindex, nofollow`                              |
+| `SEO_ALLOW_AI_TRAINING` (Build)    | `false`, wenn Trainings-Crawler ausgeschlossen werden sollen | GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot und meta-externalagent bekommen `Disallow: /` |
+
+Standard ist `ROBOTS_NOINDEX=false` und Training erlaubt. Suchmaschinen und KI-Assistenten, die mit
+Quellenangabe antworten (Googlebot, Bingbot, OAI-SearchBot, Claude-SearchBot, PerplexityBot, …), dürfen immer lesen.

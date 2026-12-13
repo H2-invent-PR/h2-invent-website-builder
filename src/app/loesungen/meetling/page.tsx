@@ -4,14 +4,16 @@ import { Img, Logo } from "@/components/Img";
 import { Arrow } from "@/components/Icons";
 import { SectionHead } from "@/components/Section";
 import { Projects } from "@/components/Projects";
-import { SITE } from "@/site.config";
+import { JsonLd } from "@/components/JsonLd";
+import { abs, assetImage, breadcrumbNode, graph, ID, imageObject, pageMetadata, webPageNode } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Meetling – Videokonferenzen, die vertraulich bleiben",
-  description:
-    "Meetling ist die datenschutzkonforme Open-Source-Videokonferenz von H2 invent: im Browser, mit Transkription, sicherem Dokumententausch und SSO.",
-  alternates: { canonical: "/loesungen/meetling/" },
-};
+const PATH = "/loesungen/meetling/";
+const TITLE = "Meetling – Videokonferenzen, die vertraulich bleiben";
+const DESCRIPTION =
+  "Meetling ist die datenschutzkonforme Open-Source-Videokonferenz von H2 invent: im Browser, mit Transkription, sicherem Dokumententausch und SSO.";
+const IMAGE = assetImage("videocall", "Laptop mit laufender Meetling-Konferenz");
+
+export const metadata: Metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: PATH, image: IMAGE });
 
 const FEATURES = [
   ["Ende-zu-Ende-Verschlüsselung", "Gespräche bleiben vertraulich, auch gegenüber dem Betreiber."],
@@ -34,17 +36,42 @@ const FAQ = [
 ];
 
 export default function Page() {
-  const ld = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: "Meetling",
-    applicationCategory: "CommunicationApplication",
-    operatingSystem: "Web",
-    publisher: { "@type": "Organization", name: SITE.legalName },
-  };
+  const crumbs = [
+    { name: "Start", path: "/" },
+    { name: "Meetling", path: PATH },
+  ];
+  // FAQPage erst, wenn die Antworten freigegeben sind (keine Platzhalter in strukturierten Daten)
+  const ld = graph(
+    webPageNode({
+      path: PATH,
+      name: TITLE,
+      description: DESCRIPTION,
+      image: IMAGE,
+      crumbs,
+      extra: { mainEntity: { "@id": `${abs(PATH)}#software` } },
+    }),
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${abs(PATH)}#software`,
+      name: "Meetling",
+      description: DESCRIPTION,
+      url: abs(PATH),
+      sameAs: ["https://meetling.de/"],
+      applicationCategory: "CommunicationApplication",
+      applicationSubCategory: "Videokonferenz",
+      operatingSystem: "Web",
+      softwareVersion: "1.5",
+      inLanguage: "de-DE",
+      image: imageObject(IMAGE),
+      featureList: FEATURES.map(([t, d]) => `${t}: ${d}`),
+      publisher: { "@id": ID.org },
+      author: { "@id": ID.org },
+    },
+    breadcrumbNode(PATH, crumbs),
+  );
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <JsonLd data={ld} />
       <nav aria-label="Brotkrumen" className="wrap pt-6 text-sm text-ink-2">
         <Link className="ul" href="/">
           Start

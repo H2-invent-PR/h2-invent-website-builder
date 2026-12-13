@@ -35,3 +35,20 @@
 
 Messung am Container (2026-12-13, Startseite): Desktop LCP 0,18 s; Handy mit langsamem 4G und
 vierfach gedrosselter CPU LCP 0,8 s; CLS 0; 0 externe Anfragen; HTML gzip 38 KB.
+
+## Suchmaschinen und Sprachmodelle
+
+| Datei                                   | Inhalt                                                                                                                                                      | Quelle                                               |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `/robots.txt`                           | Regeln für alle Crawler, getrennt nach Suche/KI-Antworten und KI-Training, Verweis auf Sitemap und llms.txt                                                 | `src/lib/robots.ts`                                  |
+| `/sitemap.xml`                          | alle öffentlichen Seiten mit Änderungsdatum und Vorschaubild                                                                                                | `src/app/sitemap.ts`                                 |
+| `/llms.txt`                             | Überblick nach llmstxt.org mit Links auf die Markdown-Fassungen                                                                                             | `src/lib/llms.ts`                                    |
+| `/llms-full.txt`                        | Volltext aller öffentlichen Seiten (ohne Rechtstexte)                                                                                                       | `scripts/llm-export.mjs`                             |
+| `<pfad>/index.md`                       | Markdown-Fassung jeder öffentlichen Seite, verlinkt per `<link rel="alternate" type="text/markdown">`, nginx setzt `Link: rel=canonical` auf die HTML-Seite | `scripts/llm-export.mjs`                             |
+| `/manifest.webmanifest`, `/img/icons/*` | App-Manifest und Icons                                                                                                                                      | `src/app/manifest.ts`, `scripts/optimize-images.mjs` |
+
+Metadaten und strukturierte Daten kommen aus `src/lib/seo.ts`: Canonical, hreflang, Open Graph und Twitter mit
+1200×630-Vorschaubild (JPEG, beim Build erzeugt), JSON-LD als verknüpfter `@graph` (Organization, WebSite mit
+SearchAction, WebPage, BreadcrumbList, BlogPosting/TechArticle, CollectionPage mit ItemList, SoftwareApplication).
+
+`scripts/postbuild.mjs` bricht den Build ab, wenn ein interner Link ins Leere zeigt (z. B. nach dem Umbenennen eines Beitrags).

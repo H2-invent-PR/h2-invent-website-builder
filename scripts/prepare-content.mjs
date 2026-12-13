@@ -103,7 +103,25 @@ export async function prepare(src = undefined, { out = ".content", pub = "public
         srcset.push(`/content/${vRel} ${w}w`);
       }
       srcset.push(`/content/${webpRel} ${info.width}w`);
-      images[rel] = { src: `/content/${webpRel}`, width: info.width, height: info.height, srcset: srcset.join(", ") };
+      // Vorschaubild für Open Graph / Twitter: 1200x630 JPEG (WebP zeigen nicht alle Plattformen an)
+      let og;
+      if (info.width >= 600) {
+        const ogRel = rel.replace(/\.(jpe?g|png|webp)$/i, "-og.jpg");
+        await sharp(file)
+          .rotate()
+          .resize({ width: 1200, height: 630, fit: "cover", position: "attention" })
+          .flatten({ background: { r: 255, g: 255, b: 255 } })
+          .jpeg({ quality: 80, mozjpeg: true })
+          .toFile(path.join(pubContent, ogRel));
+        og = `/content/${ogRel}`;
+      }
+      images[rel] = {
+        src: `/content/${webpRel}`,
+        width: info.width,
+        height: info.height,
+        srcset: srcset.join(", "),
+        ...(og ? { og } : {}),
+      };
     }
   }
   await fs.writeFile(path.join(outDir, "images.json"), JSON.stringify(images, null, 2));
