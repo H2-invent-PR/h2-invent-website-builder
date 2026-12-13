@@ -1,0 +1,106 @@
+// Bereitet die Inhalte für den Build vor:
+// 1. Quelle wählen: CONTENT_DIR, sonst ./content (Checkout des Content-Repos), sonst ./content-sample
+// 2. Markdown nach .content/ kopieren
+// 3. Bilder und Downloads nach public/ kopieren, Bilder zusätzlich als WebP (max. 1600 px) ablegen
+// 4. .content/images.json mit Breite/Höhe je Bild schreiben (für width/height im HTML)
+import fs from "node:fs/promises";
+import path from "node:path";
+import sharp from "sharp";
+
+const ROOT = process.cwd();
+const IMAGE_EXT = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"]);
+const DOWNLOAD_NAME = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,120}$/;
+const MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024;
+
+async function exists(p) {
+  try {
+    await fs.access(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function pickSource() {
+  if (process.env.CONTENT_DIR) return path.resolve(process.env.CONTENT_DIR);
+  if (await exists(path.join(ROOT, "content", "blog"))) return path.join(ROOT, "content");
+  return path.join(ROOT, "content-sample");
+}
+
+async function* walk(dir) {
+  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith(".")) continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isSymbolicLink()) throw new Error(`Symbolische Links sind im Content nicht erlaubt: ${full}`);
+    if (entry.isDirectory()) yield* walk(full);
+    else yield full;
+  }
+}
+
+export async function prepare(src = undefined, { out = ".content", pub = "public" } = {}) {
+  const source = src ?? (await pickSource());
+  const outDir = path.join(ROOT, out);
+  const pubContent = path.join(ROOT, pub, "content");
+  const pubProtect = path.join(ROOT, pub, "protect");
+  await Promise.all([outDir, pubContent, pubProtect].map((d) => fs.rm(d, { recursive: true, force: true })));
+  await fs.mkdir(outDir, { recursive: true });
+
+  const images = {};
+  for await (const file of walk(source)) {
+    const rel = path.relative(source, file).split(path.sep).join("/");
+    const ext = path.extname(file).toLowerCase();
+    const [section] = rel.split("/");
+    if (!["blog", "tutorials", "temp", "protect"].includes(section ?? "")) continue;
+
+    if (ext === ".md") {
+      await fs.mkdir(path.dirname(path.join(outDir, rel)), { recursive: true });
+      await fs.copyFile(file, path.join(outDir, rel));
+      continue;
+    }
+
+    // Downloads im geschützten Bereich: protect/<gruppe>/files/<datei>
+    const protectFile = rel.match(/^protect\/([a-z0-9-]+)\/files\/(.+)$/);
+    if (protectFile) {
+      const name = protectFile[2];
+      if (!DOWNLOAD_NAME.test(name))
+        throw new Error(`Ungültiger Dateiname in ${rel}: nur a-z, A-Z, 0-9, Punkt, Minus, Unterstrich`);
+      const stat = await fs.stat(file);
+      if (stat.size > MAX_DOWNLOAD_BYTES) throw new Error(`Datei zu groß (max. 50 MB): ${rel}`);
+      const target = path.join(pubProtect, protectFile[1], "files", name);
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      await fs.copyFile(file, target);
+      continue;
+    }
+
+    if (IMAGE_EXT.has(ext)) {
+      const target = path.join(pubContent, rel);
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      if (ext === ".svg" || ext === ".gif") {
+        await fs.copyFile(file, target);
+        images[rel] = { src: `/content/${rel}` };
+        continue;
+      }
+      const webpRel = rel.replace(/\.(jpe?g|png|webp)$/i, ".webp");
+      const img = sharp(file).rotate().resize({ width: 1600, withoutEnlargement: true });
+      const info = await img.webp({ quality: 78 }).toFile(path.join(pubContent, webpRel));
+      // kleinere Varianten für srcset (Karten, Handy)
+      const srcset = [];
+      for (const w of [480, 960]) {
+        if (w >= info.width) continue;
+        const vRel = webpRel.replace(/\.webp$/, `-${w}.webp`);
+        await sharp(file).rotate().resize({ width: w }).webp({ quality: 76 }).toFile(path.join(pubContent, vRel));
+        srcset.push(`/content/${vRel} ${w}w`);
+      }
+      srcset.push(`/content/${webpRel} ${info.width}w`);
+      images[rel] = { src: `/content/${webpRel}`, width: info.width, height: info.height, srcset: srcset.join(", ") };
+    }
+  }
+  await fs.writeFile(path.join(outDir, "images.json"), JSON.stringify(images, null, 2));
+  await fs.writeFile(path.join(outDir, "source.txt"), path.relative(ROOT, source) || ".");
+  return { source, images: Object.keys(images).length };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const res = await prepare();
+  console.log(`Content vorbereitet aus ${path.relative(ROOT, res.source)} (${res.images} Bilder)`);
+}

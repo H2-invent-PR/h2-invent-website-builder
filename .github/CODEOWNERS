@@ -1,0 +1,5 @@
+# Alle Änderungen brauchen ein Review durch die Website-Verantwortlichen.
+*                     @H2-invent/website
+/.github/             @H2-invent/website @H2-invent/devops
+/Dockerfile           @H2-invent/website @H2-invent/devops
+/docker/              @H2-invent/website @H2-invent/devops

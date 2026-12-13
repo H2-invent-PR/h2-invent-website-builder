@@ -1,0 +1,39 @@
+# Sicherheit
+
+## Content-Security-Policy
+
+Zwei Richtlinien gelten gleichzeitig (der Browser nimmt die Schnittmenge):
+
+- **Pro Seite als `<meta>`** (aus `scripts/postbuild.mjs`): `script-src 'self'` plus SHA-256-Hashes genau der
+  Inline-Skripte dieser Seite, dazu `default-src`, `img-src`, `font-src`, `connect-src` jeweils `'self'`.
+- **Als Header von nginx** (`docker/security-headers.conf`): `frame-ancestors 'none'`, `base-uri`, `object-src`,
+  `form-action`, `upgrade-insecure-requests`. Hier steht bewusst kein `script-src`, sonst würden die Hashes nicht greifen.
+
+Bewusste Ausnahme: `style-src 'self' 'unsafe-inline'`. React setzt Inline-Styles und Next schreibt das CSS inline
+in die Seite; Styles können kein JavaScript ausführen. Für Skripte gibt es kein `unsafe-inline`.
+
+## Weitere Header
+
+HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` (Kamera, Mikrofon, Ort aus),
+`Cross-Origin-Opener-Policy`, `X-Frame-Options: DENY`. `/protect` zusätzlich `Cache-Control: private, no-store`
+und `X-Robots-Tag: noindex`.
+
+## Inhalte als fremde Eingabe
+
+- Rohes HTML im Markdown wird nicht übernommen.
+- Bilder nur lokal (`./datei`), externe Bilder und fehlende Alt-Texte brechen den Build ab.
+- Externe Links bekommen `rel="noopener noreferrer"`.
+- Dateinamen der Downloads werden geprüft, Symlinks abgelehnt, maximal 50 MB je Datei.
+
+## Lieferkette
+
+- Actions per Commit-SHA, Basis-Images per Digest, Lockfile eingecheckt, Dependabot wöchentlich.
+- Kein `pull_request_target`, überall `permissions: contents: read`, Schreibrechte nur im Release-Job.
+- `persist-credentials: false` bei jedem Checkout.
+- Security-Workflow: CodeQL, gitleaks (Image per Digest, ohne Netzwerk), `npm audit`, Dependency Review.
+- Images mit SBOM und Provenance.
+
+## Datenschutz
+
+Keine Cookies. Im `localStorage` steht nur die Auswahl aus dem Cookie-Hinweis (`h2-consent-v1`).
+Der KI-Assistent sendet erst nach Zustimmung Daten an den Chat-Proxy.

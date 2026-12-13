@@ -1,0 +1,9 @@
+out
+.next
+.content
+public
+coverage
+node_modules
+package-lock.json
+src/generated
+content-sample/**/*.md

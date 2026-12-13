@@ -1,0 +1,30 @@
+# syntax=docker/dockerfile:1
+# Basis-Images per Digest gepinnt (Aktualisierung über Dependabot).
+# node:26-alpine (LTS), nginxinc/nginx-unprivileged:1.30-alpine (stable)
+
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1 CI=true
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+# Inhalte liegen im Build-Kontext unter ./content (CI checkt das Content-Repo dort aus).
+# Fehlt der Ordner, baut das Image mit content-sample.
+ARG SITE_URL=https://h2-invent.com
+ENV SITE_URL=${SITE_URL}
+RUN npm run build \
+ && find out -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.json' -o -name '*.xml' -o -name '*.txt' -o -name '*.svg' -o -name '*.md' \) -size +512c \
+      -exec gzip -k -9 -n {} \;
+
+FROM nginxinc/nginx-unprivileged:1.30-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+# Standard-Konfiguration entfernen, eigene als Template (envsubst beim Start)
+USER root
+RUN rm -f /etc/nginx/conf.d/default.conf
+COPY docker/nginx.conf /etc/nginx/templates/site.conf.template
+COPY docker/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY --from=build --chown=101:101 /app/out /usr/share/nginx/html
+USER 101
+# oauth2-proxy für /protect (Sidecar oder Service). Ohne erreichbaren Proxy bleibt /protect gesperrt.
+ENV OAUTH2_PROXY_UPSTREAM=127.0.0.1:4180
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1

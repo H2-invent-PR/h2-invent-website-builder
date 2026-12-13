@@ -1,0 +1,125 @@
+name: Release
+
+# Image-Tag berechnet H2-invent/action-compute-tag:
+# - PR offen/aktualisiert: Preview-Tag (z. B. 1.2.3-<run_id>)
+# - PR gemerged: finaler Tag (Patch-Bump bzw. X.Y.0); zusätzlich Git-Tag und "latest"
+# - repository_dispatch "content-updated" aus dem Content-Repo: Neubau mit neuem Inhalt
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, closed]
+    branches: [main, "release/**", "lts/**"]
+  workflow_dispatch:
+  repository_dispatch:
+    types: [content-updated]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.pull_request.base.ref || github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Kein Push aus Forks: dort gibt es weder Schreibrechte noch Secrets.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    env:
+      HAS_CONTENT_TOKEN: ${{ secrets.CONTENT_REPO_TOKEN != '' }}
+    permissions:
+      contents: write # nur für den Git-Tag nach einem Merge
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merged && github.event.pull_request.merge_commit_sha || github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Tag berechnen
+        id: tag
+        if: ${{ github.event_name != 'repository_dispatch' }}
+        uses: H2-invent/action-compute-tag@9c11e72d32cd88442c6a36712b8955f553851d03 # v2.4.0
+        with:
+          event-name: ${{ github.event_name }}
+          base-ref: ${{ github.event.pull_request.base.ref || github.ref_name }}
+          head-ref: ${{ github.event.pull_request.head.ref }}
+          pr-action: ${{ github.event.action }}
+          pr-merged: ${{ github.event.pull_request.merged }}
+
+      - name: Tags festlegen
+        id: meta
+        env:
+          EVENT: ${{ github.event_name }}
+          VERSION: ${{ steps.tag.outputs.version }}
+          SKIP: ${{ steps.tag.outputs.skip }}
+          MERGED: ${{ github.event.pull_request.merged }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "repository_dispatch" ]; then
+            last="$(git tag --merged HEAD | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n1 || true)"
+            tags="${IMAGE}:${last:-0.0.0}-content.${RUN_ID},${IMAGE}:latest"
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          elif [ "$SKIP" = "true" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          else
+            tags="${IMAGE}:${VERSION}"
+            if [ "$MERGED" = "true" ] && [ "$BASE" = "main" ]; then tags="${tags},${IMAGE}:latest"; fi
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
+          echo "Image-Tags: ${tags}"
+
+      - name: Content-Repo auschecken
+        if: ${{ steps.meta.outputs.skip != 'true' && vars.CONTENT_REPO != '' && env.HAS_CONTENT_TOKEN == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ vars.CONTENT_REPO }}
+          token: ${{ secrets.CONTENT_REPO_TOKEN }}
+          path: content
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: ${{ steps.meta.outputs.skip != 'true' }}
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: ${{ steps.meta.outputs.skip != 'true' }}
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Labels
+        id: labels
+        if: ${{ steps.meta.outputs.skip != 'true' }}
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        if: ${{ steps.meta.outputs.skip != 'true' }}
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.labels.outputs.labels }}
+          build-args: |
+            SITE_URL=${{ vars.SITE_URL || 'https://h2-invent.com' }}
+          provenance: mode=max
+          sbom: true
+
+      # Finaler Tag im Git, damit compute-tag beim nächsten Merge korrekt hochzählt
+      - name: Git-Tag setzen
+        if: ${{ steps.meta.outputs.skip != 'true' && github.event.pull_request.merged && !contains(steps.tag.outputs.version, '-') }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.tag.outputs.version }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: gh api "repos/${GITHUB_REPOSITORY}/git/refs" -f "ref=refs/tags/${VERSION}" -f "sha=${SHA}"
