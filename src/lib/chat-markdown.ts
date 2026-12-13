@@ -32,7 +32,10 @@ const INLINE: { re: RegExp; make: (m: RegExpExecArray) => Inline | Inline[] }[] 
       return href ? { t: "a", href, c } : c;
     },
   },
-  { re: /^\*\*(?=\S)([\s\S]*?\S)\*\*(?!\*)/, make: (m: RegExpExecArray): Inline => ({ t: "b", c: parseInline(m[1]!) }) },
+  {
+    re: /^\*\*(?=\S)([\s\S]*?\S)\*\*(?!\*)/,
+    make: (m: RegExpExecArray): Inline => ({ t: "b", c: parseInline(m[1]!) }),
+  },
   {
     re: /^__(?=\S)([\s\S]*?\S)__(?![A-Za-z0-9ÄÖÜäöüß])/,
     make: (m: RegExpExecArray): Inline => ({ t: "b", c: parseInline(m[1]!) }),
