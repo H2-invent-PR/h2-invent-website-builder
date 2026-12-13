@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  conversationBody,
   createChatHandler,
+  DEFAULT_INSTRUCTIONS,
   createRateLimiter,
   loadConfig,
   mapSources,
@@ -48,8 +50,13 @@ function setup(reply: unknown = answer([{ type: "text", text: "Antwort." }]), en
 }
 
 describe("loadConfig", () => {
-  it("verlangt Schlüssel und Agent", () => {
-    expect(() => loadConfig({})).toThrow(/MISTRAL_API_KEY, MISTRAL_AGENT_ID/);
+  it("verlangt Schlüssel und Agent oder Library", () => {
+    expect(() => loadConfig({})).toThrow(/MISTRAL_API_KEY, MISTRAL_AGENT_ID oder MISTRAL_LIBRARY_IDS/);
+    expect(() => loadConfig({ MISTRAL_API_KEY: "k" })).toThrow(/MISTRAL_AGENT_ID oder MISTRAL_LIBRARY_IDS/);
+    expect(loadConfig({ MISTRAL_API_KEY: "k", MISTRAL_LIBRARY_IDS: " lib_a, ,lib_b " }).libraryIds).toEqual([
+      "lib_a",
+      "lib_b",
+    ]);
   });
   it("setzt Standardwerte", () => {
     const c = loadConfig({ MISTRAL_API_KEY: "k", MISTRAL_AGENT_ID: "a" });
@@ -186,5 +193,50 @@ describe("createChatHandler", () => {
     );
     const h = createChatHandler(loadConfig(ENV), { fetch: fetch as unknown as typeof globalThis.fetch });
     expect((await h(req(ask))).body).toEqual({ answer: "B", sources: [] });
+  });
+});
+
+describe("Betrieb ohne Agent", () => {
+  const ENV_LIB = { ...ENV, MISTRAL_AGENT_ID: undefined, MISTRAL_LIBRARY_IDS: "lib_1,lib_2" };
+  it("schickt Modell, Anweisungen und Library statt agent_id", () => {
+    const body = conversationBody(loadConfig(ENV_LIB), [{ role: "user", content: "Frage" }]);
+    expect(body).toMatchObject({
+      model: "mistral-medium-latest",
+      instructions: DEFAULT_INSTRUCTIONS,
+      tools: [{ type: "document_library", library_ids: ["lib_1", "lib_2"] }],
+      completion_args: { temperature: 0.3 },
+      store: false,
+      stream: false,
+    });
+    expect(body).not.toHaveProperty("agent_id");
+  });
+  it("übernimmt Modell, Anweisungen und Temperatur aus der Umgebung", () => {
+    const c = loadConfig({
+      ...ENV_LIB,
+      MISTRAL_MODEL: "mistral-small-latest",
+      MISTRAL_INSTRUCTIONS: "Kurz.",
+      MISTRAL_TEMPERATURE: "0",
+    });
+    expect(conversationBody(c, [])).toMatchObject({
+      model: "mistral-small-latest",
+      instructions: "Kurz.",
+      completion_args: { temperature: 0 },
+    });
+  });
+  it("mit Agent nur agent_id", () => {
+    const body = conversationBody(loadConfig(ENV), []);
+    expect(body).toMatchObject({ agent_id: "ag_test", store: false });
+    expect(body).not.toHaveProperty("tools");
+  });
+  it("protokolliert Code und Meldung von Mistral, aber nicht die Frage", async () => {
+    const fetch = vi.fn((url: string) =>
+      url.endsWith("/search.json")
+        ? json([])
+        : json({ object: "Error", message: "Library not found", code: 3001, echo: "Was ist das Produkt?" }, false, 404),
+    );
+    const log = vi.fn();
+    const h = createChatHandler(loadConfig(ENV_LIB), { fetch: fetch as unknown as typeof globalThis.fetch, log });
+    expect((await h(req(ask))).status).toBe(502);
+    expect(log.mock.calls[0]![0]).toBe("Mistral-Fehler: Mistral antwortet mit 404 (Code 3001): Library not found");
   });
 });
