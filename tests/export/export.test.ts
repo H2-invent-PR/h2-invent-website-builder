@@ -66,4 +66,29 @@ describe("statischer Export", () => {
       }
     }
   });
+  it("robots.txt verweist auf Sitemap und llms.txt, llms-full.txt existiert", () => {
+    expect(html("robots.txt")).toMatch(/^Sitemap: https:\/\/.+\/sitemap\.xml$/m);
+    expect(html("robots.txt")).toContain("/llms.txt");
+    expect(html("llms.txt")).toMatch(/^# /);
+    expect(fs.statSync(path.join(OUT, "llms-full.txt")).size).toBeGreaterThan(1000);
+    expect(html("llms-full.txt")).not.toContain("/protect/");
+  });
+  it("jede öffentliche Seite hat eine Markdown-Fassung, og:image und gültiges JSON-LD", () => {
+    for (const f of pages()) {
+      const h = fs.readFileSync(f, "utf8");
+      if (/noindex/.test(h) || f.endsWith("404.html") || f.includes(`${path.sep}_not-found`)) continue;
+      const md = h.match(/<link rel="alternate" type="text\/markdown" href="https?:\/\/[^/]+([^"]+)"/);
+      expect(md, f).not.toBeNull();
+      expect(fs.existsSync(path.join(OUT, md![1]!)), `${f}: ${md![1]}`).toBe(true);
+      expect(h, f).toMatch(/<meta property="og:image" content="https:\/\//);
+      const ld = [...h.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)];
+      expect(ld.length, f).toBeGreaterThanOrEqual(2);
+      for (const b of ld) expect(() => JSON.parse(b[1]!), f).not.toThrow();
+    }
+  });
+  it("jedes Bild hat alt, width und height", () => {
+    for (const f of pages())
+      for (const img of fs.readFileSync(f, "utf8").match(/<img\b[^>]*>/g) ?? [])
+        for (const a of ["alt=", "width=", "height="]) expect(img, `${f}: ${a}`).toContain(a);
+  });
 });

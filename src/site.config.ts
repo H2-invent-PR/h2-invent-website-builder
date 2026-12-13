@@ -18,6 +18,30 @@ export const SITE = {
     { label: "Instagram", href: "https://www.instagram.com/videocalls.mit.meetling_by.h2" },
     { label: "Facebook", href: "https://www.facebook.com/people/H2-invent-GmbH/100086395461975/" },
   ],
+  // Mitgliedschaften wie auf der bisherigen Website (für JSON-LD memberOf und llms.txt)
+  memberships: [
+    {
+      name: "Open Source Business Alliance – Bundesverband für digitale Souveränität e.V.",
+      url: "https://osb-alliance.de/mitglied/h2-invent-gmbh",
+    },
+    { name: "Allianz für Cyber-Sicherheit (BSI)", url: "" },
+  ],
+  // Themen für JSON-LD knowsAbout
+  topics: [
+    "Videokonferenz",
+    "Open Source",
+    "Digitale Souveränität",
+    "Datenschutz",
+    "Matrix und Element",
+    "Nextcloud",
+    "Keycloak",
+    "Kubernetes",
+    "Jitsi",
+    "LiveKit",
+  ],
+  // Externe Dienste wie auf der bisherigen Website
+  statusUrl: "https://status.h2-invent.com/status/h2-cloud",
+  jobsUrl: "https://h2-invent.workwise.io/jobsuche",
   // Chat-Proxy (siehe chat-proxy/). Leer = Chat zeigt nur den Hinweis zum Anrufen.
   chatEndpoint: process.env.NEXT_PUBLIC_CHAT_ENDPOINT ?? "/api/chat",
 } as const;
@@ -73,3 +97,9 @@ export const NAV = [
 /** Routen, die als Code im Repo liegen. temp-Seiten dürfen diese Pfade nicht belegen. */
 export const CODE_ROUTES = ["/", "/loesungen/meetling/", "/blog/", "/tutorials/", "/suche/"];
 export const RESERVED_PREFIXES = ["/blog/", "/tutorials/", "/protect/", "/loesungen/", "/img/", "/content/", "/_next/"];
+
+/** Entscheidungen zu Suchmaschinen und Sprachmodellen. */
+export const SEO = {
+  /** Dürfen Trainings-Crawler (GPTBot, ClaudeBot, Google-Extended, …) die öffentlichen Seiten lesen? */
+  allowAiTraining: process.env.SEO_ALLOW_AI_TRAINING !== "false",
+} as const;

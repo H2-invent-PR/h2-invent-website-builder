@@ -8,6 +8,8 @@ import { ChatWidget } from "@/components/Chat";
 import { Reveal } from "@/components/Reveal";
 import { getManifest } from "@/lib/content";
 import { SITE } from "@/site.config";
+import { JsonLd } from "@/components/JsonLd";
+import { defaultImage, graph, organizationNode, websiteNode } from "@/lib/seo";
 
 // Schriften liegen im Repo (src/fonts) und werden vom eigenen Server ausgeliefert. Keine externen Font-Dienste.
 const montserrat = localFont({
@@ -28,14 +30,32 @@ const roboto = localFont({
 });
 
 export const metadata: Metadata = {
+  // Nur seitenunabhängige Werte: Canonical, og:url usw. setzt jede Seite selbst über pageMetadata()
+  description: SITE.description,
+  openGraph: { type: "website", siteName: SITE.name, locale: SITE.locale, images: [defaultImage()] },
+  twitter: { card: "summary_large_image", images: [defaultImage()] },
+  alternates: { types: { "application/rss+xml": [{ url: "/rss.xml", title: `${SITE.name}: Blog und Tutorials` }] } },
   metadataBase: new URL(SITE.url),
   title: { default: SITE.title, template: `%s – ${SITE.name}` },
-  description: SITE.description,
   applicationName: SITE.name,
-  openGraph: { type: "website", locale: SITE.locale, siteName: SITE.name },
-  twitter: { card: "summary_large_image" },
-  alternates: { types: { "application/rss+xml": "/rss.xml" } },
-  icons: { icon: "/favicon.svg" },
+  authors: [{ name: SITE.legalName, url: `${SITE.url}/` }],
+  creator: SITE.legalName,
+  publisher: SITE.legalName,
+  category: "technology",
+  formatDetection: { telephone: false, email: false, address: false },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+  },
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/img/icons/icon-192.png", type: "image/png", sizes: "192x192" },
+    ],
+    apple: [{ url: "/img/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  manifest: "/manifest.webmanifest",
 };
 
 // Meta-Tag theme-color braucht einen Literalwert; entspricht --paper
@@ -44,27 +64,12 @@ export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const footer = (await getManifest()).filter((m) => m.footer).map((m) => ({ href: m.href, title: m.title }));
-  const orgLd = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: SITE.legalName,
-    url: SITE.url,
-    logo: `${SITE.url}/img/logos/h2-invent.webp`,
-    telephone: SITE.phoneIntl,
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: SITE.address.street,
-      postalCode: SITE.address.zip,
-      addressLocality: SITE.address.city,
-      addressCountry: SITE.address.country,
-    },
-  };
   return (
     <html lang="de" className={`${montserrat.variable} ${roboto.variable}`}>
       <head>
         {/* Markiert, dass JavaScript läuft: erst dann werden Elemente für das Einblenden versteckt. Hash steht in der CSP. */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd) }} />
+        <JsonLd data={graph(organizationNode(), websiteNode())} />
       </head>
       <body>
         <a

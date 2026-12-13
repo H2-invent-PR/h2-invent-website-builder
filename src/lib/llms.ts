@@ -1,0 +1,67 @@
+import type { Entry } from "./content";
+import { PRODUCTS, SERVICES, SITE } from "../site.config";
+
+const LEGAL = /^\/(impressum|datenschutz|agb[^/]*|pki-seite)\/$/;
+const COMPANY = ["/ueber-uns/", "/kontakt/", "/faq/", "/faq/matrix-und-element/", "/produkte/", "/dienstleistungen/"];
+
+/** llms.txt nach https://llmstxt.org: Überblick mit Links auf die Markdown-Fassung jeder Seite. */
+export function llmsTxt(entries: Entry[], siteUrl: string = SITE.url): string {
+  const pub = entries.filter((e) => !e.noindex);
+  const byHref = new Map(pub.map((e) => [e.href, e]));
+  const md = (href: string) => `${siteUrl}${href}index.md`;
+  const link = (title: string, href: string, text?: string) =>
+    `- [${title}](${/^https?:/.test(href) ? href : md(href)})${text ? `: ${text}` : ""}`;
+  const section = (s: string) =>
+    pub
+      .filter((e) => e.section === s)
+      .map((e) => link(e.title, e.href, e.description))
+      .join("\n");
+
+  const company = COMPANY.map((h) => byHref.get(h))
+    .filter((e): e is Entry => !!e)
+    .map((e) => link(e.title, e.href, e.description));
+  const products = PRODUCTS.map((p) => {
+    const e = byHref.get(p.href);
+    return link(p.name, p.href, e?.description ?? p.teaser);
+  });
+  const services = SERVICES.map((s) => {
+    const e = byHref.get(s.href);
+    return e ? link(s.name, s.href, e.description) : `- ${s.name}: ${s.teaser}`;
+  });
+  const legal = pub.filter((e) => e.section === "temp" && LEGAL.test(e.href)).map((e) => link(e.title, e.href));
+
+  return `# ${SITE.legalName}
+
+> ${SITE.description}
+
+${SITE.legalName}, ${SITE.address.street}, ${SITE.address.zip} ${SITE.address.city}, Deutschland. Telefon ${SITE.phone} (international ${SITE.phoneIntl}).
+Mitglied bzw. Teilnehmer: ${SITE.memberships.map((m) => m.name).join("; ")}.
+Profile: ${SITE.social.map((s) => `${s.label} ${s.href}`).join(", ")}.
+
+Jede Seite dieser Website gibt es als Markdown unter <adresse>/index.md. Den Volltext aller Seiten enthält ${siteUrl}/llms-full.txt.
+
+## Unternehmen
+
+${[link("Startseite", "/", SITE.description), ...company].join("\n")}
+
+## Produkte
+
+${products.join("\n")}
+
+## Dienstleistungen
+
+${services.join("\n")}
+
+## Blog
+
+${section("blog")}
+
+## Tutorials
+
+${section("tutorials")}
+
+## Optional
+
+${[...legal, `- [RSS-Feed](${siteUrl}/rss.xml): Blog und Tutorials`, `- [Sitemap](${siteUrl}/sitemap.xml)`, `- [Statusseite der H2-Cloud](${SITE.statusUrl})`].join("\n")}
+`;
+}

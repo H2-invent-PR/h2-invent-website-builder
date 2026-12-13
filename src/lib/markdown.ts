@@ -7,7 +7,7 @@ import rehypeStringify from "rehype-stringify";
 import type { Root, Element, Text } from "hast";
 import { visit } from "unist-util-visit";
 
-export type ImageInfo = { src: string; width?: number; height?: number; srcset?: string };
+export type ImageInfo = { src: string; width?: number; height?: number; srcset?: string; og?: string };
 export type TocItem = { id: string; text: string };
 
 export class ContentError extends Error {}

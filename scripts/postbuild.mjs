@@ -5,6 +5,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
+import { exportForLlms } from "./llm-export.mjs";
 
 const OUT = path.resolve("out");
 const CONTENT = path.resolve(".content");
@@ -43,6 +44,36 @@ export async function hardenHtml(html) {
   return html.replace(/<head>/i, `<head>${meta}`);
 }
 
+/** Interne Links und Ressourcen, deren Ziel im Export fehlt. /protect und /oauth2 liegen hinter dem Proxy. */
+export async function findBrokenLinks(out, siteUrl = "https://h2-invent.com") {
+  const errors = [];
+  const exists = async (p) => {
+    const clean = decodeURIComponent(p.split("#")[0].split("?")[0]);
+    const f = path.join(out, clean);
+    if (!f.startsWith(out)) return false;
+    for (const c of [f, path.join(f, "index.html"), `${f}.html`]) {
+      try {
+        if ((await fs.stat(c)).isFile()) return true;
+      } catch {
+        /* weiter */
+      }
+    }
+    return false;
+  };
+  const SKIP = /^\/(oauth2\/|api\/)/;
+  for await (const f of walk(out)) {
+    if (!f.endsWith(".html") || f.endsWith("404.html")) continue;
+    const html = await fs.readFile(f, "utf8");
+    for (const m of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
+      let u = m[1].replace(/&amp;/g, "&");
+      if (u.startsWith(`${siteUrl}/`)) u = u.slice(siteUrl.length);
+      if (!u.startsWith("/") || u.startsWith("//") || SKIP.test(u)) continue;
+      if (!(await exists(u))) errors.push(`${path.relative(out, f)}: Link auf ${u} führt ins Leere`);
+    }
+  }
+  return [...new Set(errors)];
+}
+
 export function findExternal(html, file) {
   const errs = [];
   const m = html.match(EXTERNAL);
@@ -68,22 +99,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (CSS_EXTERNAL.test(css)) errors.push(`${path.relative(OUT, f)}: externe URL in CSS`);
     }
   }
-  // Markdown-Fassungen (ohne geschützten Bereich)
-  for (const section of ["blog", "tutorials"]) {
-    try {
-      for (const slug of await fs.readdir(path.join(CONTENT, section))) {
-        const src = path.join(CONTENT, section, slug, "index.md");
-        const dst = path.join(OUT, section, slug, "index.md");
-        await fs.mkdir(path.dirname(dst), { recursive: true });
-        await fs.copyFile(src, dst);
-      }
-    } catch {
-      /* Abschnitt leer */
-    }
-  }
+  // Markdown-Fassungen und llms-full.txt (ohne geschützten Bereich)
+  const siteUrl = (process.env.SITE_URL ?? "https://h2-invent.com").replace(/\/$/, "");
+  const { pages: mdPages } = await exportForLlms({ out: OUT, content: CONTENT, siteUrl });
+  // Tote interne Links (z. B. auf umbenannte Blogbeiträge) brechen den Build ab
+  errors.push(...(await findBrokenLinks(OUT, siteUrl)));
   if (errors.length) {
-    console.error(`Externe Ressourcen gefunden:\n${errors.join("\n")}`);
+    console.error(`Build abgebrochen:\n${errors.join("\n")}`);
     process.exit(1);
   }
-  console.log(`Nachbearbeitung fertig: ${pages} Seiten mit CSP, keine externen Ressourcen.`);
+  console.log(
+    `Nachbearbeitung fertig: ${pages} Seiten mit CSP, ${mdPages.length} Markdown-Fassungen, keine externen Ressourcen, keine toten Links.`,
+  );
 }

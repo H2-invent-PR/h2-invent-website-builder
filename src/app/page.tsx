@@ -8,8 +8,16 @@ import { PostCard } from "@/components/PostCard";
 import { ChatPanel } from "@/components/Chat";
 import { getSection } from "@/lib/content";
 import { SERVICES, SITE } from "@/site.config";
+import { JsonLd } from "@/components/JsonLd";
+import { assetImage, graph, pageMetadata, webPageNode } from "@/lib/seo";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = pageMetadata({
+  title: SITE.title,
+  absoluteTitle: true,
+  description: SITE.description,
+  path: "/",
+  image: assetImage("hero-rechenzentrum", "Technikerin mit Tablet im Serverraum eines Rechenzentrums"),
+});
 
 const INDUSTRIES = [
   ["Behörden und Ministerien", "Betrieb nach BSI-Vorgaben, auf Wunsch On-Premise."],
@@ -61,6 +69,17 @@ export default async function Home() {
   const posts = [...(await getSection("blog")), ...(await getSection("tutorials"))].slice(0, 3);
   return (
     <>
+      <JsonLd
+        data={graph(
+          webPageNode({
+            path: "/",
+            name: SITE.title,
+            description: SITE.description,
+            image: assetImage("hero-rechenzentrum", "Technikerin mit Tablet im Serverraum eines Rechenzentrums"),
+            extra: { mainEntity: { "@id": `${SITE.url}/#organization` } },
+          }),
+        )}
+      />
       {/* Hero */}
       <section className="hero-bg overflow-hidden">
         <div className="grid min-h-[620px] md:grid-cols-2">
@@ -300,7 +319,10 @@ export default async function Home() {
               {SITE.address.street}, {SITE.address.zip} {SITE.address.city}
             </p>
           </div>
-          <div className="flex h-[520px] flex-col border border-rule bg-paper lg:col-span-6 lg:col-start-7">
+          <div
+            data-llm-skip
+            className="flex h-[520px] flex-col border border-rule bg-paper lg:col-span-6 lg:col-start-7"
+          >
             <div className="flex items-center gap-3 border-b border-rule px-5 py-4">
               <span className="size-2.5 bg-signal" />
               <div>
