@@ -45,7 +45,7 @@ Jede Seite dieser Website gibt es als Markdown unter <adresse>/index.md. Den Vol
 
 ## Unternehmen
 
-${[link("Startseite", "/", SITE.description), link("Lösungen", "/loesungen/", "Produkte und Dienstleistungen im Überblick"), ...company].join("\n")}
+${[link("Startseite", "/", SITE.description), link("Lösungen", "/loesungen/", "Produkte und Dienstleistungen im Überblick"), link("Karriere", "/karriere/", `Offene Stellen auf Workwise (${SITE.jobsUrl}), Bewerbung an ${SITE.jobsEmail}`), ...company].join("\n")}
 
 ## Produkte
 

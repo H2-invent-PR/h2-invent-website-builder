@@ -42,6 +42,8 @@ export const SITE = {
   // Externe Dienste wie auf der bisherigen Website
   statusUrl: "https://status.h2-invent.com/status/h2-cloud",
   jobsUrl: "https://h2-invent.workwise.io/jobsuche",
+  // Bewerbungen (Karriereseite /karriere/)
+  jobsEmail: "personal@h2-invent.com",
   // Chat-Proxy (siehe chat-proxy/). Leer = Chat zeigt nur den Hinweis zum Anrufen.
   chatEndpoint: process.env.NEXT_PUBLIC_CHAT_ENDPOINT ?? "/api/chat",
 } as const;
@@ -105,6 +107,7 @@ export const CODE_ROUTES = [
   "/loesungen/nextcloud/",
   "/loesungen/keycloak/",
   "/loesungen/hardened-kubernetes/",
+  "/karriere/",
   "/blog/",
   "/tutorials/",
   "/suche/",
