@@ -70,20 +70,21 @@ Browser ──POST /api/chat──▶ nginx (Port 8080) ──▶ chat-proxy (Po
 
 Der Proxy läuft als Benutzer 1000 ohne Abhängigkeiten und darf ein schreibgeschütztes Dateisystem haben.
 
-| Env-Variable (Chat-Proxy) | Standard                    | Zweck                                                             |
-| ------------------------- | --------------------------- | ----------------------------------------------------------------- |
-| `MISTRAL_API_KEY`         | –                           | Pflicht, nur als Secret                                           |
-| `MISTRAL_LIBRARY_IDS`     | –                           | ID(s) der Library, kommagetrennt (Betrieb ohne Agent)             |
-| `MISTRAL_AGENT_ID`        | –                           | stattdessen: ID eines bestehenden Agenten (`ag_…`)                |
-| `MISTRAL_MODEL`           | `mistral-medium-latest`     | Modell (nur ohne Agent)                                           |
-| `MISTRAL_INSTRUCTIONS`    | deutscher Standardtext      | Anweisungen an das Modell (nur ohne Agent)                        |
-| `MISTRAL_TEMPERATURE`     | `0.3`                       | nur ohne Agent                                                    |
-| `SITE_URL`                | `https://h2-invent.com`     | Nur Anfragen mit diesem `Origin` werden beantwortet               |
-| `SITE_INDEX_URL`          | leer                        | z. B. `http://website:8080/search.json`, ordnet Quellen Seiten zu |
-| `RATE_LIMIT_PER_MINUTE`   | `10`                        | Fragen je Client und Minute                                       |
-| `RATE_LIMIT_PER_DAY`      | `100`                       | Fragen je Client und Tag                                          |
-| `MISTRAL_TIMEOUT_MS`      | `30000`                     | Zeitlimit für Mistral                                             |
-| `MISTRAL_API_URL`         | `https://api.mistral.ai/v1` | nur für Tests ändern                                              |
+| Env-Variable (Chat-Proxy) | Standard                    | Zweck                                                                         |
+| ------------------------- | --------------------------- | ----------------------------------------------------------------------------- |
+| `MISTRAL_API_KEY`         | –                           | Pflicht, nur als Secret                                                       |
+| `MISTRAL_API_KEY_FILE`    | –                           | stattdessen: Pfad zu einer Secret-Datei, z. B. `/run/secrets/mistral_api_key` |
+| `MISTRAL_LIBRARY_IDS`     | –                           | ID(s) der Library, kommagetrennt (Betrieb ohne Agent)                         |
+| `MISTRAL_AGENT_ID`        | –                           | stattdessen: ID eines bestehenden Agenten (`ag_…`)                            |
+| `MISTRAL_MODEL`           | `mistral-medium-latest`     | Modell (nur ohne Agent)                                                       |
+| `MISTRAL_INSTRUCTIONS`    | deutscher Standardtext      | Anweisungen an das Modell (nur ohne Agent)                                    |
+| `MISTRAL_TEMPERATURE`     | `0.3`                       | nur ohne Agent                                                                |
+| `SITE_URL`                | `https://h2-invent.com`     | Nur Anfragen mit diesem `Origin` werden beantwortet                           |
+| `SITE_INDEX_URL`          | leer                        | z. B. `http://website:8080/search.json`, ordnet Quellen Seiten zu             |
+| `RATE_LIMIT_PER_MINUTE`   | `10`                        | Fragen je Client und Minute                                                   |
+| `RATE_LIMIT_PER_DAY`      | `100`                       | Fragen je Client und Tag                                                      |
+| `MISTRAL_TIMEOUT_MS`      | `30000`                     | Zeitlimit für Mistral                                                         |
+| `MISTRAL_API_URL`         | `https://api.mistral.ai/v1` | nur für Tests ändern                                                          |
 
 | Env-Variable (Website) | Standard         | Zweck                                                         |
 | ---------------------- | ---------------- | ------------------------------------------------------------- |
@@ -149,3 +150,5 @@ Quellenangabe antworten (Googlebot, Bingbot, OAI-SearchBot, Claude-SearchBot, Pe
    Organisation teilen, sonst findet die API sie nicht.
 
 Fehler von Mistral stehen mit Status, Code und Meldung im Log des Proxys (`docker logs`), die Fragen nicht.
+Beim Start schreibt der Proxy Betriebsart, Library-IDs, Länge des Schlüssels und erlaubte Herkunft ins Log.
+Werte in einer `env_file` ohne Anführungszeichen schreiben; der Proxy entfernt sie zur Sicherheit trotzdem.

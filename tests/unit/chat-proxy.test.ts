@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  cleanSecret,
+  describeError,
   conversationBody,
   createChatHandler,
   DEFAULT_INSTRUCTIONS,
@@ -51,7 +53,9 @@ function setup(reply: unknown = answer([{ type: "text", text: "Antwort." }]), en
 
 describe("loadConfig", () => {
   it("verlangt Schlüssel und Agent oder Library", () => {
-    expect(() => loadConfig({})).toThrow(/MISTRAL_API_KEY, MISTRAL_AGENT_ID oder MISTRAL_LIBRARY_IDS/);
+    expect(() => loadConfig({})).toThrow(
+      /MISTRAL_API_KEY oder MISTRAL_API_KEY_FILE, MISTRAL_AGENT_ID oder MISTRAL_LIBRARY_IDS/,
+    );
     expect(() => loadConfig({ MISTRAL_API_KEY: "k" })).toThrow(/MISTRAL_AGENT_ID oder MISTRAL_LIBRARY_IDS/);
     expect(loadConfig({ MISTRAL_API_KEY: "k", MISTRAL_LIBRARY_IDS: " lib_a, ,lib_b " }).libraryIds).toEqual([
       "lib_a",
@@ -238,5 +242,38 @@ describe("Betrieb ohne Agent", () => {
     const h = createChatHandler(loadConfig(ENV_LIB), { fetch: fetch as unknown as typeof globalThis.fetch, log });
     expect((await h(req(ask))).status).toBe(502);
     expect(log.mock.calls[0]![0]).toBe("Mistral-Fehler: Mistral antwortet mit 404 (Code 3001): Library not found");
+  });
+});
+
+describe("API-Schlüssel", () => {
+  it("entfernt Leerzeichen, Zeilenumbrüche und Anführungszeichen", () => {
+    expect(cleanSecret(' "abc123"\r\n')).toBe("abc123");
+    expect(cleanSecret("'abc123'")).toBe("abc123");
+    expect(cleanSecret("abc123\r")).toBe("abc123");
+    expect(cleanSecret('ab"c')).toBe('ab"c');
+    expect(cleanSecret(undefined)).toBe("");
+    expect(loadConfig({ ...ENV, MISTRAL_API_KEY: '"synthetisch"\r' }).apiKey).toBe("synthetisch");
+  });
+  it("liest den Schlüssel aus MISTRAL_API_KEY_FILE (Docker-Secret)", () => {
+    const read = vi.fn(() => "aus-datei\n");
+    const c = loadConfig({ ...ENV, MISTRAL_API_KEY: undefined, MISTRAL_API_KEY_FILE: "/run/secrets/mistral" }, read);
+    expect(c.apiKey).toBe("aus-datei");
+    expect(read).toHaveBeenCalledWith("/run/secrets/mistral");
+    expect(() => loadConfig({ ...ENV, MISTRAL_API_KEY: "  " })).toThrow(/MISTRAL_API_KEY oder MISTRAL_API_KEY_FILE/);
+  });
+});
+
+describe("describeError", () => {
+  it("zeigt Validierungsfehler ohne die gesendeten Werte", () => {
+    const m = {
+      detail: [
+        { type: "string_type", loc: ["body", "tools", 0, "library_ids", 0], msg: "invalid", input: "Geheime Frage" },
+      ],
+    };
+    const out = describeError(m);
+    expect(out).toContain("library_ids");
+    expect(out).not.toContain("Geheime Frage");
+    expect(describeError("kurz")).toBe(": kurz");
+    expect(describeError(undefined)).toBe("");
   });
 });

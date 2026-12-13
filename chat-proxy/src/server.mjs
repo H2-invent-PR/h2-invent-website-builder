@@ -1,8 +1,14 @@
 // HTTP-Server des Chat-Proxys. Ohne Abhängigkeiten, nur Node-Bordmittel.
+import fs from "node:fs";
 import http from "node:http";
 import { createChatHandler, LIMITS, loadConfig } from "./handler.mjs";
 
-const cfg = loadConfig(process.env);
+const cfg = loadConfig(process.env, (p) => fs.readFileSync(p, "utf8"));
+// Zur Fehlersuche: Länge und Anfang des Schlüssels, nie der Schlüssel selbst
+console.log(
+  `Mistral: ${cfg.agentId ? `Agent ${cfg.agentId}` : `Modell ${cfg.model}, Libraries ${cfg.libraryIds.join(", ")}`}; ` +
+    `Schlüssel ${cfg.apiKey.length} Zeichen${process.env.MISTRAL_API_KEY_FILE ? " aus Datei" : ""}; erlaubte Herkunft ${cfg.siteOrigin}`,
+);
 const handle = createChatHandler(cfg, { fetch, log: (m) => console.error(m) });
 
 const server = http.createServer((req, res) => {

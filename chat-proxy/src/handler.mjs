@@ -17,21 +17,45 @@ export const DEFAULT_INSTRUCTIONS = [
 ].join(" ");
 
 /**
+ * Bereinigt einen Wert aus env_file oder Secret-Datei: Leerzeichen, Zeilenumbrüche (auch \r aus
+ * Windows-Dateien) und umschließende Anführungszeichen entfernen.
+ * @param {string | undefined} v
+ */
+export function cleanSecret(v) {
+  if (!v) return "";
+  let s = v.trim();
+  if (s.length >= 2 && (s[0] === '"' || s[0] === "'") && s.at(-1) === s[0]) s = s.slice(1, -1).trim();
+  return s;
+}
+
+/**
+ * Liest den API-Schlüssel aus MISTRAL_API_KEY oder aus der Datei in MISTRAL_API_KEY_FILE (Docker-/Swarm-Secret).
+ * @param {Record<string, string | undefined>} env
+ * @param {(path: string) => string} readFile
+ */
+export function readApiKey(env, readFile) {
+  if (env.MISTRAL_API_KEY_FILE) return cleanSecret(readFile(env.MISTRAL_API_KEY_FILE));
+  return cleanSecret(env.MISTRAL_API_KEY);
+}
+
+/**
  * Liest die Konfiguration aus Umgebungsvariablen. Fehlt Pflichtangaben, wird ein Fehler geworfen.
  * @param {Record<string, string | undefined>} env
+ * @param {(path: string) => string} [readFile] liest MISTRAL_API_KEY_FILE
  */
-export function loadConfig(env) {
+export function loadConfig(env, readFile = () => "") {
+  const apiKey = readApiKey(env, readFile);
   const libraryIds = (env.MISTRAL_LIBRARY_IDS ?? "")
     .split(",")
-    .map((x) => x.trim())
+    .map((x) => cleanSecret(x))
     .filter(Boolean);
-  const missing = ["MISTRAL_API_KEY"].filter((k) => !env[k]);
+  const missing = apiKey ? [] : ["MISTRAL_API_KEY oder MISTRAL_API_KEY_FILE"];
   if (!env.MISTRAL_AGENT_ID && libraryIds.length === 0) missing.push("MISTRAL_AGENT_ID oder MISTRAL_LIBRARY_IDS");
   if (missing.length) throw new Error(`Fehlende Umgebungsvariablen: ${missing.join(", ")}`);
   const siteUrl = new URL(env.SITE_URL ?? "https://h2-invent.com");
   return {
-    apiKey: /** @type {string} */ (env.MISTRAL_API_KEY),
-    agentId: env.MISTRAL_AGENT_ID ?? "",
+    apiKey,
+    agentId: cleanSecret(env.MISTRAL_AGENT_ID),
     model: env.MISTRAL_MODEL || DEFAULT_MODEL,
     instructions: env.MISTRAL_INSTRUCTIONS || DEFAULT_INSTRUCTIONS,
     libraryIds,
@@ -194,10 +218,22 @@ export async function askAgent(cfg, messages, fetchImpl) {
     // Nur Fehlercode und -meldung von Mistral protokollieren (hilft bei der Einrichtung), nie Eingaben
     const err = await res.json().catch(() => ({}));
     const code = typeof err?.code === "number" || typeof err?.code === "string" ? ` (Code ${err.code})` : "";
-    const msg = typeof err?.message === "string" ? `: ${err.message.slice(0, 200)}` : "";
+    const msg = describeError(err?.message ?? err?.detail);
     throw new Error(`Mistral antwortet mit ${res.status}${code}${msg}`);
   }
   return parseResponse(await res.json());
+}
+
+/**
+ * Fehlermeldung von Mistral für das Log. Validierungsfehler (422) kommen als Objekt mit Feldnamen;
+ * Felder "input" (enthalten die gesendeten Werte, also evtl. Fragen) werden entfernt.
+ * @param {unknown} m
+ */
+export function describeError(m) {
+  if (typeof m === "string") return `: ${m.slice(0, 300)}`;
+  if (!m || typeof m !== "object") return "";
+  const text = JSON.stringify(m, (k, v) => (k === "input" || k === "ctx" ? undefined : v));
+  return `: ${text.slice(0, 500)}`;
 }
 
 /**
