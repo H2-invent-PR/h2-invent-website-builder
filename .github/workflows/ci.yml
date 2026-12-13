@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint, Typen, Tests, Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HAS_CONTENT_TOKEN: ${{ secrets.CONTENT_REPO_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Inhalte aus dem Content-Repo (nur lesend). Ohne Token (z. B. PR aus einem Fork) wird content-sample genutzt.
+      - name: Content-Repo auschecken
+        if: ${{ vars.CONTENT_REPO != '' && env.HAS_CONTENT_TOKEN == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ vars.CONTENT_REPO }}
+          token: ${{ secrets.CONTENT_REPO_TOKEN }}
+          path: content
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run format
+      - run: npm run typecheck
+      - name: Unit-Tests mit Coverage (mindestens 80 %)
+        run: npm test
+      - name: Build (bricht bei ungültigem Frontmatter oder externen Ressourcen ab)
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - name: Prüfungen auf dem Export
+        run: npm run test:export
+
+  docker:
+    name: Image bauen (ohne Push)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          tags: website:ci
+      - name: Container starten und prüfen
+        run: |
+          docker run -d --name web -p 8080:8080 --read-only --tmpfs /tmp --tmpfs /etc/nginx/conf.d:uid=101 website:ci
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 1; done
+          curl -fsS -o /dev/null http://127.0.0.1:8080/
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/protect/partner/)" != "200"
+          curl -sI http://127.0.0.1:8080/ | grep -qi 'x-content-type-options: nosniff'
+          test "$(docker exec web id -u)" = "101"

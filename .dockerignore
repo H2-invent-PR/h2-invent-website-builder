@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+coverage
+.git
+.github
+.content
+public/content
+public/protect
+public/img
+src/generated
+.env*
+*.md
+!content/**/*.md
+!content-sample/**/*.md

@@ -1,0 +1,37 @@
+# Architektur
+
+## Build-Ablauf
+
+1. `scripts/prepare-content.mjs` wählt die Quelle (`CONTENT_DIR`, sonst `./content`, sonst `./content-sample`),
+   kopiert die Markdown-Dateien nach `.content/`, rechnet Bilder in WebP um (480, 960, max. 1600 px)
+   und kopiert Downloads aus `protect/<gruppe>/files/`. Symlinks und unzulässige Dateinamen werden abgelehnt.
+2. `scripts/optimize-images.mjs` erzeugt WebP-Varianten (480 bis 1920 px) der Fotos und Logos aus `assets/`.
+3. `next build` mit `output: "export"`. `src/lib/content.ts` prüft jedes Frontmatter mit zod und sammelt
+   alle Fehler mit Datei und Feld, bevor der Build abbricht.
+4. `scripts/postbuild.mjs` setzt pro HTML-Seite eine CSP als `<meta>` mit SHA-256-Hashes der Inline-Skripte,
+   legt die Markdown-Fassungen (`…/index.md`) für LLMs ab und bricht ab, wenn eine Seite externe
+   Skripte, Styles, Schriften oder Bilder lädt.
+5. Im Dockerfile werden Textdateien zusätzlich mit gzip -9 vorkomprimiert (`gzip_static`).
+
+## Routen
+
+| Pfad                                                   | Quelle                                                                 |
+| ------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `/`                                                    | `src/app/page.tsx`, News aus den neuesten Blog- und Tutorial-Einträgen |
+| `/loesungen/meetling/`                                 | Code (Produktseite mit FAQ und JSON-LD)                                |
+| `/blog/`, `/blog/<slug>/`                              | Content-Repo `blog/`                                                   |
+| `/tutorials/`, `/tutorials/<slug>/`                    | Content-Repo `tutorials/`                                              |
+| frei wählbar über `url`                                | Content-Repo `temp/` (Impressum, Datenschutz, Aktionen)                |
+| `/protect/<gruppe>/…`                                  | Content-Repo `protect/`, nur über oauth2-proxy                         |
+| `/suche/`                                              | clientseitige Suche über `/search.json` (ohne /protect)                |
+| `/sitemap.xml`, `/robots.txt`, `/rss.xml`, `/llms.txt` | erzeugt beim Build                                                     |
+
+## Geschwindigkeit
+
+- Kein Request an fremde Server. Schriften (variable woff2, nur latin) werden vorgeladen, Fallback-Metriken verhindern Layout-Sprünge.
+- CSS wird inline in die Seite geschrieben (`experimental.inlineCss`), kein blockierendes Stylesheet.
+- Bilder als WebP mit `srcset`, `width`/`height` und `loading="lazy"`; nur das Hero-Bild mit `fetchpriority="high"`.
+- `/_next/static` ein Jahr `immutable`, Bilder 30 Tage, HTML 5 Minuten.
+
+Messung am Container (2026-12-13, Startseite): Desktop LCP 0,18 s; Handy mit langsamem 4G und
+vierfach gedrosselter CPU LCP 0,8 s; CLS 0; 0 externe Anfragen; HTML gzip 38 KB.

@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { ContentError, renderMarkdown } from "@/lib/markdown";
+
+const opts = {
+  file: "blog/x/index.md",
+  dir: "blog/x",
+  images: {
+    "blog/x/a.png": {
+      src: "/content/blog/x/a.webp",
+      width: 800,
+      height: 400,
+      srcset: "/content/blog/x/a-480.webp 480w",
+    },
+  },
+};
+
+describe("renderMarkdown", () => {
+  it("rendert GFM, Überschriften-IDs und Inhaltsverzeichnis", async () => {
+    const r = await renderMarkdown(
+      "## Erster Teil\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n## Zweiter Teil\n\nText",
+      opts,
+    );
+    expect(r.html).toContain('<h2 id="erster-teil">');
+    expect(r.html).toContain("<table>");
+    expect(r.toc).toEqual([
+      { id: "erster-teil", text: "Erster Teil" },
+      { id: "zweiter-teil", text: "Zweiter Teil" },
+    ]);
+    expect(r.readingMinutes).toBeGreaterThanOrEqual(1);
+  });
+  it("schreibt lokale Bilder um", async () => {
+    const r = await renderMarkdown("![Diagramm](./a.png)", opts);
+    expect(r.html).toContain('src="/content/blog/x/a.webp"');
+    expect(r.html).toContain('width="800"');
+    expect(r.html).toContain("srcset=");
+    expect(r.html).toContain('loading="lazy"');
+  });
+  it("wirft bei fehlendem Bild", async () => {
+    await expect(renderMarkdown("![x](./fehlt.png)", opts)).rejects.toThrow(/Bild fehlt/);
+  });
+  it("wirft bei externem Bild", async () => {
+    await expect(renderMarkdown("![x](https://example.org/a.png)", opts)).rejects.toBeInstanceOf(ContentError);
+  });
+  it("wirft bei fehlendem Alt-Text", async () => {
+    await expect(renderMarkdown("![](./a.png)", opts)).rejects.toThrow(/Alt-Text/);
+  });
+  it("versieht externe Links mit rel", async () => {
+    const r = await renderMarkdown("[MDN](https://developer.mozilla.org/)", opts);
+    expect(r.html).toMatch(/rel="noopener noreferrer"/);
+  });
+  it("lässt rohes HTML nicht durch", async () => {
+    const r = await renderMarkdown("<script>alert(1)</script>\n\nText", opts);
+    expect(r.html).not.toContain("<script>");
+  });
+});

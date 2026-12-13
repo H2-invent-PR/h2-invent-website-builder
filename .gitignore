@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+coverage/
+# Checkout des Content-Repos und daraus erzeugte Dateien
+content/
+.content/
+public/content/
+public/protect/
+public/img/
+src/generated/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+!.env.example

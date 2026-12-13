@@ -1,0 +1,191 @@
+"use client";
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { Arrow, Chat as ChatIcon, Close } from "./Icons";
+import { setConsent, useConsent } from "./Consent";
+import { SITE } from "@/site.config";
+
+type Msg = { role: "user" | "assistant"; text: string; sources?: { title: string; href: string }[] };
+const SUGGESTIONS = ["Was ist Hardened Kubernetes?", "Kann ich Meetling selbst betreiben?", "Wie funktioniert SKiB?"];
+
+async function ask(history: Msg[]): Promise<Msg> {
+  const res = await fetch(SITE.chatEndpoint, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ messages: history.slice(-8).map(({ role, text }) => ({ role, content: text })) }),
+  });
+  if (!res.ok) throw new Error(String(res.status));
+  const data = (await res.json()) as { answer?: string; sources?: { title: string; href: string }[] };
+  if (!data.answer) throw new Error("leer");
+  return { role: "assistant", text: data.answer, sources: data.sources?.filter((s) => s.href.startsWith("/")) };
+}
+
+/** Chat-Inhalt: ohne Einwilligung nur Hinweis, mit Einwilligung Verlauf und Eingabe. */
+export function ChatPanel({ className = "" }: { className?: string }) {
+  const { chat } = useConsent();
+  const [msgs, setMsgs] = useState<Msg[]>([
+    { role: "assistant", text: "Hallo! Ich beantworte Fragen zu unseren Produkten, Dienstleistungen und Tutorials." },
+  ]);
+  const [busy, setBusy] = useState(false);
+  const [input, setInput] = useState("");
+  const list = useRef<HTMLDivElement>(null);
+
+  if (!chat) {
+    return (
+      <div className={`flex flex-1 flex-col justify-center gap-4 bg-tint p-8 ${className}`}>
+        <h3 className="text-xl font-bold">Der KI-Assistent ist noch aus</h3>
+        <p className="leading-relaxed text-ink-2">
+          Ihre Fragen werden an Mistral AI übertragen. Deshalb ist der Chat erst nach Ihrer Zustimmung aktiv. Mehr in
+          der{" "}
+          <Link className="ul" href="/datenschutz/">
+            Datenschutzerklärung
+          </Link>
+          .
+        </p>
+        <div className="flex flex-wrap items-center gap-3.5">
+          <button type="button" className="btn btn-red" onClick={() => setConsent({ decided: true, chat: true })}>
+            KI-Assistent aktivieren
+          </button>
+          <a className="btn btn-line" href={`tel:${SITE.phoneIntl}`}>
+            Anrufen: {SITE.phone}
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  const send = async (text: string) => {
+    const q = text.trim().slice(0, 1000);
+    if (!q || busy) return;
+    const next = [...msgs, { role: "user" as const, text: q }];
+    setMsgs(next);
+    setInput("");
+    setBusy(true);
+    try {
+      const a = await ask(next);
+      setMsgs([...next, a]);
+    } catch {
+      setMsgs([
+        ...next,
+        { role: "assistant", text: `Der Assistent ist gerade nicht erreichbar. Rufen Sie uns gern an: ${SITE.phone}.` },
+      ]);
+    } finally {
+      setBusy(false);
+      requestAnimationFrame(() => list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" }));
+    }
+  };
+
+  return (
+    <>
+      <div
+        ref={list}
+        className={`flex flex-1 flex-col gap-3.5 overflow-auto bg-tint p-5 ${className}`}
+        aria-live="polite"
+      >
+        {msgs.map((m, i) => (
+          <div
+            key={i}
+            className={
+              m.role === "user"
+                ? "max-w-[85%] self-end bg-ink px-3.5 py-3 text-[15px] text-paper"
+                : "max-w-[90%] self-start border-l-[3px] border-signal bg-paper px-3.5 py-3 text-[15px] leading-relaxed"
+            }
+          >
+            {m.text}
+            {m.sources?.length ? (
+              <p className="mt-2.5 text-[13px] text-ink-2">
+                Quellen:{" "}
+                {m.sources.map((s, j) => (
+                  <span key={s.href}>
+                    {j > 0 && ", "}
+                    <Link className="ul" href={s.href}>
+                      {s.title}
+                    </Link>
+                  </span>
+                ))}
+              </p>
+            ) : null}
+          </div>
+        ))}
+        {busy && <div className="self-start bg-paper px-3.5 py-3 text-[15px] text-ink-2">Der Assistent schreibt …</div>}
+        {msgs.length === 1 && (
+          <div className="flex flex-wrap gap-2">
+            {SUGGESTIONS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => send(s)}
+                className="border border-rule-2 bg-paper px-3 py-2 text-[13px] hover:border-ink"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <form
+        className="flex gap-2 border-t border-rule p-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send(input);
+        }}
+      >
+        <label className="flex flex-1">
+          <span className="sr-only">Ihre Frage</span>
+          <input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            maxLength={1000}
+            placeholder="Ihre Frage …"
+            className="flex-1 border border-rule-2 px-3 py-3"
+          />
+        </label>
+        <button type="submit" aria-label="Frage senden" disabled={busy} className="btn btn-red !p-0 w-12">
+          <Arrow size={20} />
+        </button>
+      </form>
+      <p className="px-3.5 pb-3 text-xs leading-snug text-ink-2">
+        KI-generierte Antworten (Mistral AI) können Fehler enthalten. Bitte keine personenbezogenen Daten eingeben.
+      </p>
+    </>
+  );
+}
+
+export function ChatWidget() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      {open && (
+        <div
+          role="dialog"
+          aria-labelledby="ch-t"
+          className="pop fixed bottom-[96px] right-4 z-[56] flex h-[560px] max-h-[calc(100vh-120px)] w-[calc(100vw-32px)] flex-col bg-paper shadow-[0_24px_64px_-12px_var(--shadow)] sm:right-7 sm:w-[420px]"
+        >
+          <div className="flex items-center gap-3 bg-ink px-5 py-4 text-paper">
+            <span className="size-2.5 bg-signal" />
+            <div className="flex-1">
+              <h2 id="ch-t" className="text-base font-bold">
+                H2 Assistent
+              </h2>
+              <p className="text-[13px] text-ink-3">Antwortet aus unserer Wissensdatenbank</p>
+            </div>
+            <button type="button" aria-label="Chat schließen" onClick={() => setOpen(false)} className="p-1.5">
+              <Close />
+            </button>
+          </div>
+          <ChatPanel />
+        </div>
+      )}
+      <button
+        type="button"
+        aria-label={open ? "KI-Assistent schließen" : "KI-Assistent öffnen"}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="fixed bottom-4 right-4 z-[55] flex h-14 items-center gap-2.5 bg-ink px-5 font-display text-[15px] font-semibold text-paper shadow-[0_12px_32px_-8px_var(--shadow)] transition-transform hover:scale-105 sm:bottom-7 sm:right-7 sm:h-[60px]"
+      >
+        <ChatIcon />
+        <span className="hidden sm:inline">Fragen Sie uns</span>
+      </button>
+    </>
+  );
+}

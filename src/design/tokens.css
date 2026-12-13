@@ -1,0 +1,22 @@
+/* Design-Tokens h2-invent.com – einzige Stelle mit festen Farbwerten (siehe eslint-Regel). */
+:root {
+  --paper: #ffffff;
+  --tint: #f4f5f7;
+  --ink: #1d1e22;
+  --ink-2: #4a4d55;
+  --ink-3: #c9cbd1;
+  --rule: #e1e3e7;
+  --rule-2: #d3d6db;
+  --signal: #e30613; /* Logo-Rot: Buttons, Balken, Hover-Linien */
+  --signal-dark: #b8000f;
+  --link: #0050eb;
+  --hero-a: #ffffff;
+  --hero-b: #f4f5f7;
+  --hero-c: #eef2f8;
+  --hero-d: #f8f2f2;
+  --overlay: rgb(29 30 34 / 0.55);
+  --shadow: rgb(29 30 34 / 0.28);
+  --ease: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-io: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-pop: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
