@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Img, Logo } from "@/components/Img";
 import { Arrow } from "@/components/Icons";
 import { SectionHead } from "@/components/Section";
+import { FaqLink } from "@/components/FaqLink";
 import { Projects } from "@/components/Projects";
 import { JsonLd } from "@/components/JsonLd";
 import { abs, assetImage, breadcrumbNode, graph, ID, imageObject, webPageNode } from "@/lib/seo";
@@ -197,6 +198,8 @@ export function SolutionPage({ s }: { s: Solution }) {
           <Projects items={s.faq} />
         </section>
       )}
+
+      {s.faqLink && <FaqLink product={s.faqLink.product ?? s.name} href={s.faqLink.href} label={s.faqLink.label} />}
 
       <section className="wrap py-24 lg:py-28" aria-label="Kontakt">
         <div className="rv bg-ink px-8 py-14 text-paper sm:px-14">

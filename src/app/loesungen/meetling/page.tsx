@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Img, Logo } from "@/components/Img";
 import { Arrow } from "@/components/Icons";
 import { SectionHead } from "@/components/Section";
-import { Projects } from "@/components/Projects";
+import { FaqLink } from "@/components/FaqLink";
 import { JsonLd } from "@/components/JsonLd";
 import { abs, assetImage, breadcrumbNode, graph, ID, imageObject, pageMetadata, webPageNode } from "@/lib/seo";
 
@@ -24,23 +24,11 @@ const FEATURES = [
   ["Chrome-Extension", "Konferenzen direkt aus dem Browser planen und starten."],
 ] as const;
 
-const FAQ = [
-  {
-    id: "daten",
-    kind: "Datenschutz",
-    title: "Wo werden die Daten verarbeitet?",
-    text: "In Rechenzentren in Deutschland oder auf Ihren eigenen Servern. [Antwort bitte bestätigen]",
-  },
-  { id: "selbst", kind: "Betrieb", title: "Kann ich Meetling selbst betreiben?", text: "[Antwort]" },
-  { id: "konto", kind: "Nutzung", title: "Brauchen Teilnehmende ein Konto?", text: "[Antwort]" },
-];
-
 export default function Page() {
   const crumbs = [
     { name: "Start", path: "/" },
     { name: "Meetling", path: PATH },
   ];
-  // FAQPage erst, wenn die Antworten freigegeben sind (keine Platzhalter in strukturierten Daten)
   const ld = graph(
     webPageNode({
       path: PATH,
@@ -168,10 +156,8 @@ export default function Page() {
           </div>
         </div>
       </section>
-      <section className="wrap py-24 lg:py-28" aria-label="Häufige Fragen">
-        <SectionHead title="Häufige Fragen" />
-        <Projects items={FAQ} />
-      </section>
+      <FaqLink product="Meetling" href="https://meetling.de/resources/faq" label="FAQ auf meetling.de" />
+      <div className="pb-24 lg:pb-28" />
     </>
   );
 }

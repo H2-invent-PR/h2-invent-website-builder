@@ -4,7 +4,7 @@ import matter from "gray-matter";
 import { z } from "zod";
 import { baseSchema, protectExtra, splitExtra, tempExtra, type BaseMeta } from "./schema";
 import { ContentError, renderMarkdown, type ImageInfo, type TocItem } from "./markdown";
-import { RESERVED_PREFIXES, CODE_ROUTES } from "../site.config";
+import { RESERVED_PREFIXES, CODE_ROUTES, MOVED_TO_CODE } from "../site.config";
 
 export type Section = "blog" | "tutorials" | "temp" | "protect";
 
@@ -129,6 +129,10 @@ export async function loadAll(root = contentRoot(), today = new Date().toISOStri
       }
     }
   }
+
+  // Umgezogene Seiten: alter temp-Eintrag wird übersprungen, bis er im Content-Repo gelöscht ist
+  const moved = entries.filter((e) => e.section === "temp" && MOVED_TO_CODE.includes(e.href));
+  for (const e of moved) entries.splice(entries.indexOf(e), 1);
 
   // temp-URLs: eindeutig, keine Kollision mit Code-Routen oder reservierten Präfixen
   const seen = new Map<string, string>();
