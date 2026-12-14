@@ -45,13 +45,20 @@ Kubernetes-Secret. Im Keycloak-Client braucht es einen Mapper, der die Gruppen a
 
 | Typ      | Name                 | Wert                                                                       |
 | -------- | -------------------- | -------------------------------------------------------------------------- |
-| Variable | `CONTENT_REPO`       | z. B. `H2-invent/h2-invent-website-content`                                |
+| Variable | `CONTENT_REPO`       | `H2-invent-PR/h2-invent-website-content`                                   |
 | Variable | `SITE_URL`           | `https://h2-invent.com`                                                    |
 | Secret   | `CONTENT_REPO_TOKEN` | Fine-grained Token, nur Content-Repo, „Contents: read“                     |
 | Secret   | `REGISTRY_USERNAME`  | Benutzer für `reg.h2-invent.com` (nur Push auf `h2-invent-website/nextjs`) |
 | Secret   | `REGISTRY_PASSWORD`  | Passwort bzw. Token dazu                                                   |
 
 Ohne `CONTENT_REPO_TOKEN` baut CI mit `content-sample/`.
+
+Die Repos liegen seit 2026-12-14 in der Organisation `H2-invent-PR`. Fine-grained Tokens gelten nur für den
+„Resource owner“, für den sie erstellt wurden. Tokens von vor dem Umzug (Owner `holzi1005`) müssen neu erstellt werden,
+mit Owner `H2-invent-PR`. Das betrifft `CONTENT_REPO_TOKEN` hier sowie `BUILDER_REPO_TOKEN` und `BUILDER_DISPATCH_TOKEN`
+im Content-Repo. Die Organisation muss Fine-grained Tokens erlauben (Settings → Personal access tokens) und unter
+Settings → Actions → General die Actions `docker/*`, `github/codeql-action/*` und `H2-invent/action-compute-tag`
+zulassen.
 
 ## KI-Assistent
 
@@ -123,7 +130,7 @@ bricht der Release ab statt Beispielinhalte auszuliefern. Ohne Variable bauen CI
 
 | Typ                     | Name                 | Wert                                                                                    |
 | ----------------------- | -------------------- | --------------------------------------------------------------------------------------- |
-| Variable (nicht Secret) | `CONTENT_REPO`       | `holzi1005/h2-invent-website-content`                                                   |
+| Variable (nicht Secret) | `CONTENT_REPO`       | `H2-invent-PR/h2-invent-website-content`                                                |
 | Secret                  | `CONTENT_REPO_TOKEN` | Fine-grained Token, nur Content-Repo, „Contents: read“ (bei öffentlichem Repo optional) |
 
 Bei `repository_dispatch` aus dem Content-Repo wird genau der Commit aus `client_payload.sha` gebaut.
