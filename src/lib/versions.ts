@@ -7,8 +7,8 @@ export type ProductKey = "meetling" | "skib";
 
 /** Standardwerte, wenn der Abruf beim Build fehlschlägt (scripts/fetch-versions.mjs). */
 export const DEFAULT_VERSIONS: Record<ProductKey, ProductVersion> = {
-  meetling: { version: "1.5", date: "2026-09-01" },
-  skib: { version: "" },
+  meetling: { version: "1.7", date: "2026-12-10" },
+  skib: { version: "5.7", date: "2026-08-12" },
 };
 
 const VALID = /^\d+\.\d+$/;

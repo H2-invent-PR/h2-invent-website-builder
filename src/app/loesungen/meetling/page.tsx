@@ -11,18 +11,27 @@ import { abs, assetImage, breadcrumbNode, graph, ID, imageObject, pageMetadata, 
 const PATH = "/loesungen/meetling/";
 const TITLE = "Meetling – Videokonferenzen, die vertraulich bleiben";
 const DESCRIPTION =
-  "Meetling ist die datenschutzkonforme Open-Source-Videokonferenz von H2 invent: im Browser, mit Transkription, sicherem Dokumententausch und SSO.";
+  "Meetling ist die datenschutzkonforme Open-Source-Videokonferenz von H2 invent: mit Hot Standby, Outlook-Plugin, sicherer Telefoneinwahl, Transkription und SSO.";
 const IMAGE = assetImage("videocall", "Laptop mit laufender Meetling-Konferenz");
 
 export const metadata: Metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: PATH, image: IMAGE });
 
 const FEATURES = [
   ["Ende-zu-Ende-Verschlüsselung", "Gespräche bleiben vertraulich, auch gegenüber dem Betreiber."],
-  ["Transkription", "Mitschriften mit Whisper und Mistral, seit Version 1.5."],
-  ["Secure-Document-Share", "Dokumente während der Konferenz sicher teilen, seit 1.4."],
+  [
+    "Hot Standby",
+    "Mehrere Geräte einer Person treten als ein Teilnehmer bei. Fällt ein Gerät aus, geht es nahtlos auf dem anderen weiter. Seit 1.7.",
+  ],
+  ["Ad-hoc-Konferenzen", "Spontane Konferenzen per Schnellwahl, mit dem Chrome-Plugin und der Browser-App. Seit 1.7."],
+  ["Outlook-Plugin", "Meetling ist über das Plugin direkt im Kalender von Outlook Classic integriert. Seit 1.6."],
+  [
+    "Telefoneinwahl",
+    "Auch die hochsichere Videokonferenz ist per Telefon erreichbar, mit Raum-PIN, persönlicher PIN und vorgeschalteter Lobby. Seit 1.6.",
+  ],
+  ["Transkription", "Mitschriften mit Whisper und Mistral. Seit 1.5."],
+  ["Secure-Document-Share", "Dokumente während der Konferenz sicher teilen. Seit 1.4."],
   ["Livekit", "Medienserver für große Runden und stabile Verbindungen."],
   ["Anmeldung über Keycloak", "Mitarbeitende melden sich mit dem bestehenden Konto an."],
-  ["Chrome-Extension", "Konferenzen direkt aus dem Browser planen und starten."],
 ] as const;
 
 export default function Page() {
@@ -136,16 +145,19 @@ export default function Page() {
         <div className="wrap grid items-center gap-12 py-24 lg:grid-cols-2 lg:gap-16">
           <div className="rv">
             <div className="bar" />
-            <h2 className="mt-6 text-[clamp(28px,3.4vw,44px)] font-bold leading-[1.12]">Neu in Version 1.5</h2>
+            <h2 className="mt-6 text-[clamp(28px,3.4vw,44px)] font-bold leading-[1.12]">Neu in Version 1.7</h2>
             <p className="mt-5 text-lg leading-relaxed text-ink-2">
-              Meetling schreibt auf Wunsch mit. Die Transkription läuft mit Whisper, die Zusammenfassung mit Mistral.
-              Dazu kommen eine Chrome-Extension und bessere Werkzeuge für die Fehlersuche.
+              Mit Hot Standby treten mehrere Geräte einer Person als ein Teilnehmer bei. Bricht ein Gerät ab, schwenkt
+              die Konferenz nahtlos auf das andere. Ad-hoc-Konferenzen starten Sie mit dem Chrome-Plugin und der
+              Browser-App per Schnellwahl.
             </p>
-            <Link
-              href="/blog/meetling-release-15/"
-              className="arr ul mt-7 inline-flex items-center gap-2 font-display font-semibold"
-            >
-              Versionshinweise lesen <Arrow />
+            <p className="mt-5 text-lg leading-relaxed text-ink-2">
+              Seit Version 1.6 ist Meetling über das Outlook-Plugin direkt im Kalender von Outlook Classic. Die
+              hochsichere Videokonferenz ist per Telefon erreichbar, mit Raum-PIN, persönlicher PIN und vorgeschalteter
+              Lobby.
+            </p>
+            <Link href="/blog/" className="arr ul mt-7 inline-flex items-center gap-2 font-display font-semibold">
+              Neuigkeiten im Blog <Arrow />
             </Link>
           </div>
           <div className="rv d1 h-[260px] overflow-hidden sm:h-[420px]">
