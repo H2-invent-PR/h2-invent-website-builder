@@ -129,6 +129,20 @@ bricht der Release ab statt Beispielinhalte auszuliefern. Ohne Variable bauen CI
 Bei `repository_dispatch` aus dem Content-Repo wird genau der Commit aus `client_payload.sha` gebaut.
 Im Log zeigt der Schritt „Inhalte anzeigen“ Commit und Anzahl der Einträge je Bereich.
 
+## Produktversionen
+
+Beim Build holt `scripts/fetch-versions.mjs` die aktuelle Version von Meetling (`H2-invent/jitsi-admin`) und SKiB
+(`H2-invent/skib-unsere-schulkindbetreuung`) aus den GitHub-Releases (ohne Releases: aus den Tags). Gezeigt wird nur
+Major.Minor, z. B. „1.5, September 2026“ (Datum des x.y.0-Releases). Vorabversionen und Entwürfe zählen nicht.
+
+- Die Version erscheint auf `/loesungen/meetling/` und `/loesungen/skib/` unter „Aktuelle Version“ und als
+  `softwareVersion` in den strukturierten Daten.
+- Neue Releases erscheinen erst mit dem nächsten Build.
+- Schlägt der Abruf fehl, gelten die Standardwerte aus `src/lib/versions.ts` (Meetling 1.5; bei SKiB bleibt die Zeile
+  „Anmeldung“). Der Build bricht nicht ab.
+- Optionale Variablen beim Build: `GITHUB_TOKEN` (höheres Rate-Limit, Pflicht bei privatem Repo),
+  `VERSION_REPO_MEETLING` und `VERSION_REPO_SKIB` (anderes Repo als `owner/repo`), `SKIP_VERSION_FETCH=true`.
+
 ## Suchmaschinen und Sprachmodelle
 
 | Env-Variable                       | Wann                                                         | Wirkung                                                                                                    |

@@ -30,6 +30,8 @@ export type Solution = {
   /** Verweis auf die FAQ der Produktwebsite */
   faqLink?: { href: string; label: string; product?: string };
   closing: { title: string; text: string };
+  /** Aktuelle Version aus GitHub (scripts/fetch-versions.mjs); ersetzt die Eckdaten-Zeile `replaces`, sobald bekannt */
+  version?: { key: "meetling" | "skib"; replaces: string };
   /** Typ für strukturierte Daten */
   schema: "SoftwareApplication" | "Service";
   sameAs?: string[];
@@ -164,6 +166,7 @@ export const SOLUTIONS: Solution[] = [
       href: "https://unsere-schulkindbetreuung.de/feature/uebersicht/",
       label: "Funktionen und Fragen zu SKiB",
     },
+    version: { key: "skib", replaces: "Anmeldung" },
     closing: {
       title: "SKiB in Ihrer Stadt einführen",
       text: "Sie organisieren Schulkind- oder Ganztagsbetreuung? Wir zeigen Ihnen SKiB und besprechen, wie die Einführung bei Ihnen abläuft.",
