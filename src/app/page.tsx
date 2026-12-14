@@ -165,7 +165,8 @@ export default async function Home() {
               <div className="ov" aria-hidden>
                 <b className="font-display text-[22px]">Videokonferenzen, die vertraulich sind und bleiben sollen</b>
                 <p>
-                  Neu in Version 1.5: Transkription mit Whisper und Mistral, Chrome-Extension und besseres Debugging.
+                  Neu in Version 1.7: Hot Standby über mehrere Geräte und Ad-hoc-Konferenzen per Chrome-Plugin und
+                  Browser-App.
                 </p>
                 <span className="flex items-center gap-3 font-display text-[15px] font-semibold">
                   <Hand />

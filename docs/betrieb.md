@@ -138,8 +138,7 @@ Major.Minor, z. B. „1.5, September 2026“ (Datum des x.y.0-Releases). Vorabve
 - Die Version erscheint auf `/loesungen/meetling/` und `/loesungen/skib/` unter „Aktuelle Version“ und als
   `softwareVersion` in den strukturierten Daten.
 - Neue Releases erscheinen erst mit dem nächsten Build.
-- Schlägt der Abruf fehl, gelten die Standardwerte aus `src/lib/versions.ts` (Meetling 1.5; bei SKiB bleibt die Zeile
-  „Anmeldung“). Der Build bricht nicht ab.
+- Schlägt der Abruf fehl, gelten die Standardwerte aus `src/lib/versions.ts` (Meetling 1.7, SKiB 5.7; Stand 2026-12-14). Ist dort keine Version eingetragen, bleibt bei SKiB die Zeile „Anmeldung“. Der Build bricht nicht ab.
 - Optionale Variablen beim Build: `GITHUB_TOKEN` (höheres Rate-Limit, Pflicht bei privatem Repo),
   `VERSION_REPO_MEETLING` und `VERSION_REPO_SKIB` (anderes Repo als `owner/repo`), `SKIP_VERSION_FETCH=true`.
 
