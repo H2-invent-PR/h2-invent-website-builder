@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Arrow, Chat as ChatIcon, Close } from "./Icons";
 import { setConsent, useConsent } from "./Consent";
 import { SITE } from "@/site.config";
@@ -22,14 +22,31 @@ async function ask(history: Msg[]): Promise<Msg> {
 }
 
 /** Chat-Inhalt: ohne Einwilligung nur Hinweis, mit Einwilligung Verlauf und Eingabe. */
+/** Zufällige Verzögerung von 1 bis 2 Sekunden für die Anzeige „Der Assistent schreibt“ */
+const typingDelay = () => 1000 + Math.random() * 1000;
+
 export function ChatPanel({ className = "" }: { className?: string }) {
   const { chat } = useConsent();
   const [msgs, setMsgs] = useState<Msg[]>([
     { role: "assistant", text: "Hallo! Ich beantworte Fragen zu unseren Produkten, Dienstleistungen und Tutorials." },
   ]);
   const [busy, setBusy] = useState(false);
+  // Anzeige „Der Assistent schreibt“ erscheint erst nach 1–2 Sekunden (zufällig), damit der Chat natürlicher wirkt
+  const [typing, setTyping] = useState(false);
   const [input, setInput] = useState("");
   const list = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  // Nach jeder neuen Nachricht und wenn die Anzeige erscheint ans Ende scrollen,
+  // damit eigene Frage und Antwort immer zu sehen sind
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => el.scrollTo({ top: el.scrollHeight, behavior: reduce ? "auto" : "smooth" }));
+  }, [msgs, typing]);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   if (!chat) {
     return (
@@ -62,18 +79,28 @@ export function ChatPanel({ className = "" }: { className?: string }) {
     setMsgs(next);
     setInput("");
     setBusy(true);
+    const delay = typingDelay();
+    const shown = new Promise<void>((resolve) => {
+      timer.current = setTimeout(() => {
+        setTyping(true);
+        resolve();
+      }, delay);
+    });
+    let answer: Msg;
     try {
-      const a = await ask(next);
-      setMsgs([...next, a]);
+      answer = await ask(next);
     } catch {
-      setMsgs([
-        ...next,
-        { role: "assistant", text: `Der Assistent ist gerade nicht erreichbar. Rufen Sie uns gern an: ${SITE.phone}.` },
-      ]);
-    } finally {
-      setBusy(false);
-      requestAnimationFrame(() => list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" }));
+      answer = {
+        role: "assistant",
+        text: `Der Assistent ist gerade nicht erreichbar. Rufen Sie uns gern an: ${SITE.phone}.`,
+      };
     }
+    // Die Antwort kommt frühestens kurz nach der Anzeige, damit sie nicht nur aufblitzt
+    await shown;
+    await new Promise((r) => setTimeout(r, 600));
+    setTyping(false);
+    setMsgs([...next, answer]);
+    setBusy(false);
   };
 
   return (
@@ -108,7 +135,16 @@ export function ChatPanel({ className = "" }: { className?: string }) {
             ) : null}
           </div>
         ))}
-        {busy && <div className="self-start bg-paper px-3.5 py-3 text-[15px] text-ink-2">Der Assistent schreibt …</div>}
+        {typing && (
+          <div className="flex items-center gap-2.5 self-start bg-paper px-3.5 py-3 text-[15px] text-ink-2">
+            <span>Der Assistent schreibt</span>
+            <span className="typing" aria-hidden>
+              <i />
+              <i />
+              <i />
+            </span>
+          </div>
+        )}
         {msgs.length === 1 && (
           <div className="flex flex-wrap gap-2">
             {SUGGESTIONS.map((s) => (
