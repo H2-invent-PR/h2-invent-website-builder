@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Img, Logo } from "@/components/Img";
 import { Arrow } from "@/components/Icons";
 import { SectionHead } from "@/components/Section";
+import { formatVersion, productVersions } from "@/lib/versions";
 import { FaqLink } from "@/components/FaqLink";
 import { Projects } from "@/components/Projects";
 import { JsonLd } from "@/components/JsonLd";
@@ -26,6 +27,10 @@ function Cta({ href, label, primary }: { href: string; label: string; primary: b
 /** Gestaltete Seite für ein Produkt oder eine Dienstleistung, aufgebaut wie /loesungen/meetling/. */
 export function SolutionPage({ s }: { s: Solution }) {
   const path = solutionPath(s.slug);
+  const version = s.version ? productVersions()[s.version.key] : undefined;
+  const facts: [string, string][] = s.facts.map(([k, v]) =>
+    version?.version && k === s.version?.replaces ? ["Aktuelle Version", formatVersion(version)] : [k, v],
+  );
   const image = assetImage(s.image.name, s.image.alt);
   const crumbs = [
     { name: "Start", path: "/" },
@@ -61,6 +66,7 @@ export function SolutionPage({ s }: { s: Solution }) {
       publisher: { "@id": ID.org },
       ...(s.sameAs ? { sameAs: s.sameAs } : {}),
       ...(s.schema === "SoftwareApplication" ? { featureList: s.features.map(([t, d]) => `${t}: ${d}`) } : {}),
+      ...(version?.version ? { softwareVersion: version.version } : {}),
     },
     breadcrumbNode(path, crumbs),
   );
@@ -114,7 +120,7 @@ export function SolutionPage({ s }: { s: Solution }) {
 
       <section className="wrap" aria-label="Eckdaten">
         <dl className="rv grid grid-cols-2 border-b border-rule lg:grid-cols-4">
-          {s.facts.map(([k, v], i) => (
+          {facts.map(([k, v], i) => (
             <div
               key={k}
               className={`py-8 pr-4 ${i % 2 ? "border-l border-rule pl-4 lg:pl-8" : ""} ${i === 2 ? "lg:border-l lg:pl-8" : ""}`}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Img, Logo } from "@/components/Img";
 import { Arrow } from "@/components/Icons";
 import { SectionHead } from "@/components/Section";
+import { formatVersion, productVersions } from "@/lib/versions";
 import { FaqLink } from "@/components/FaqLink";
 import { JsonLd } from "@/components/JsonLd";
 import { abs, assetImage, breadcrumbNode, graph, ID, imageObject, pageMetadata, webPageNode } from "@/lib/seo";
@@ -25,6 +26,7 @@ const FEATURES = [
 ] as const;
 
 export default function Page() {
+  const version = productVersions().meetling;
   const crumbs = [
     { name: "Start", path: "/" },
     { name: "Meetling", path: PATH },
@@ -48,7 +50,7 @@ export default function Page() {
       applicationCategory: "CommunicationApplication",
       applicationSubCategory: "Videokonferenz",
       operatingSystem: "Web",
-      softwareVersion: "1.5",
+      softwareVersion: version.version,
       inLanguage: "de-DE",
       image: imageObject(IMAGE),
       featureList: FEATURES.map(([t, d]) => `${t}: ${d}`),
@@ -106,7 +108,7 @@ export default function Page() {
             ["Lizenz", "Open Source"],
             ["Betrieb", "Cloud oder On-Premise"],
             ["Anmeldung", "Keycloak, SSO"],
-            ["Aktuelle Version", "1.5, September 2026"],
+            ["Aktuelle Version", formatVersion(version)],
           ].map(([k, v], i) => (
             <div
               key={k}

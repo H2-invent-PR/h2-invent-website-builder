@@ -11,8 +11,9 @@
   "scripts": {
     "prepare-content": "node scripts/prepare-content.mjs",
     "optimize-images": "node scripts/optimize-images.mjs",
-    "dev": "npm run prepare-content && next dev",
-    "build": "npm run prepare-content && npm run optimize-images && next build && node scripts/postbuild.mjs",
+    "fetch-versions": "node scripts/fetch-versions.mjs",
+    "dev": "npm run prepare-content && npm run fetch-versions && next dev",
+    "build": "npm run prepare-content && npm run fetch-versions && npm run optimize-images && next build && node scripts/postbuild.mjs",
     "lint": "eslint .",
     "format": "prettier --check .",
     "typecheck": "tsc --noEmit",
