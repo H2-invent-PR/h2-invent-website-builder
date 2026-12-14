@@ -3,7 +3,7 @@ import { PRODUCTS, SERVICES, SITE } from "../site.config";
 import { SOLUTIONS, solutionPath } from "./solutions";
 
 const LEGAL = /^\/(impressum|datenschutz|agb[^/]*|pki-seite)\/$/;
-const COMPANY = ["/ueber-uns/", "/kontakt/", "/faq/", "/faq/matrix-und-element/"];
+const COMPANY = ["/kontakt/", "/faq/", "/faq/matrix-und-element/"];
 // Beschreibungen der gestalteten Lösungsseiten (keine Einträge aus dem Content-Repo)
 const SOLUTION_TEXT = new Map(SOLUTIONS.map((x) => [solutionPath(x.slug), x.description]));
 
@@ -45,7 +45,7 @@ Jede Seite dieser Website gibt es als Markdown unter <adresse>/index.md. Den Vol
 
 ## Unternehmen
 
-${[link("Startseite", "/", SITE.description), link("Lösungen", "/loesungen/", "Produkte und Dienstleistungen im Überblick"), link("Karriere", "/karriere/", `Offene Stellen auf Workwise (${SITE.jobsUrl}), Bewerbung an ${SITE.jobsEmail}`), ...company].join("\n")}
+${[link("Startseite", "/", SITE.description), link("Über uns", "/ueber-uns/", "Seit 2019 sichere, offene IT-Lösungen für Mittelstand, Kommunen und Behörden, aus Lörrach"), link("Technologien", "/ueber-uns/technologien/", "Tech-Stack für Entwicklung und Betrieb"), link("Lösungen", "/loesungen/", "Produkte und Dienstleistungen im Überblick"), link("Karriere", "/karriere/", `Offene Stellen auf Workwise (${SITE.jobsUrl}), Bewerbung an ${SITE.jobsEmail}`), ...company].join("\n")}
 
 ## Produkte
 

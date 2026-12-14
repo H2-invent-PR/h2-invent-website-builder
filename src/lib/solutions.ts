@@ -27,6 +27,8 @@ export type Solution = {
   columns?: { title: string; items: string[] }[];
   columnsTitle?: string;
   faq?: { id: string; kind: string; title: string; text: string }[];
+  /** Verweis auf die FAQ der Produktwebsite */
+  faqLink?: { href: string; label: string; product?: string };
   closing: { title: string; text: string };
   /** Typ für strukturierte Daten */
   schema: "SoftwareApplication" | "Service";
@@ -97,6 +99,7 @@ export const SOLUTIONS: Solution[] = [
         ],
       },
     ],
+    faqLink: { href: "https://meetling.de/resources/faq", label: "FAQ auf meetling.de" },
     closing: {
       title: "Jitsi Admin für Ihre Organisation",
       text: "Sie nutzen Jitsi Meet schon oder suchen eine datenschutzkonforme Konferenzlösung? Wir beraten Sie, welcher Betrieb zu Ihnen passt.",
@@ -157,6 +160,10 @@ export const SOLUTIONS: Solution[] = [
         items: ["Technische und organisatorische Maßnahmen nach OWASP", "Hosting in deutschen Rechenzentren"],
       },
     ],
+    faqLink: {
+      href: "https://unsere-schulkindbetreuung.de/feature/uebersicht/",
+      label: "Funktionen und Fragen zu SKiB",
+    },
     closing: {
       title: "SKiB in Ihrer Stadt einführen",
       text: "Sie organisieren Schulkind- oder Ganztagsbetreuung? Wir zeigen Ihnen SKiB und besprechen, wie die Einführung bei Ihnen abläuft.",
