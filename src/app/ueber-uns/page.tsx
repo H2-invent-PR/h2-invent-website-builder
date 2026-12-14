@@ -4,6 +4,7 @@ import { Img, Logo } from "@/components/Img";
 import { Arrow } from "@/components/Icons";
 import { SectionHead } from "@/components/Section";
 import { JsonLd } from "@/components/JsonLd";
+import { CareerTeaser } from "@/components/CareerTeaser";
 import { assetImage, breadcrumbNode, graph, ID, pageMetadata, webPageNode } from "@/lib/seo";
 import { SITE } from "@/site.config";
 
@@ -223,28 +224,24 @@ export default function Page() {
         </div>
       </section>
 
-      <section className="wrap py-24 lg:py-28" aria-label="Kontakt">
-        <div className="rv bg-ink px-8 py-14 text-paper sm:px-14">
+      <CareerTeaser flush />
+
+      <section className="wrap py-24 lg:py-28" aria-labelledby="kontakt-h">
+        <div className="rv border-t border-rule pt-20">
           <div className="bar" />
-          <h2 className="mt-6 max-w-[760px] text-[clamp(28px,3.4vw,44px)] font-bold leading-[1.12]">
+          <h2 id="kontakt-h" className="mt-6 max-w-[760px] text-[clamp(28px,3.4vw,44px)] font-bold leading-[1.12]">
             Lernen Sie uns kennen
           </h2>
-          <p className="mt-5 max-w-[680px] text-lg leading-relaxed opacity-85">
+          <p className="mt-5 max-w-[680px] text-lg leading-relaxed text-ink-2">
             Sprechen Sie mit uns über Ihr Vorhaben, telefonisch unter{" "}
-            <a className="ul text-paper" href={`tel:${SITE.phoneIntl}`}>
+            <a className="ul" href={`tel:${SITE.phoneIntl}`}>
               {SITE.phone}
             </a>{" "}
-            oder über das Kontaktformular. Oder arbeiten Sie mit uns daran.
+            oder über das Kontaktformular.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-6">
             <Link className="btn btn-red" href="/kontakt/">
               Beratung anfragen
-            </Link>
-            <Link
-              className="arr ul inline-flex items-center gap-2 font-display font-semibold text-paper"
-              href="/karriere/"
-            >
-              Karriere bei uns <Arrow />
             </Link>
           </div>
         </div>
