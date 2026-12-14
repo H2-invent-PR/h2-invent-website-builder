@@ -30,7 +30,7 @@ const INDUSTRIES = [
 const STATS = [
   ["2019", "gegründet in Lörrach"],
   ["3", "eigene Open-Source-Produkte"],
-  ["6", "Schulträger verwalten ihre Betreuung mit SKiB"],
+  ["30+", "Organisationen auf der Meetling Cloud"],
   ["10 Mio.+", "Konferenzminuten pro Monat"],
 ] as const;
 
@@ -133,8 +133,7 @@ export default async function Home() {
       <section className="wrap pt-24 lg:pt-32" aria-labelledby="branchen">
         <SectionHead title="Lösungen für Ihre Branche" id="branchen" />
         <p className="rv mt-5 max-w-[660px] text-lg leading-relaxed text-ink-2">
-          Jede Branche hat eigene Vorgaben zu Datenschutz und Betrieb. Wir kennen sie und richten unsere Lösungen danach
-          aus.
+          Wir kennen Ihre Anforderungen und richten unsere Lösungen danach aus.
         </p>
         <div className="mt-14 grid gap-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {INDUSTRIES.map(([t, d], i) => (
@@ -163,7 +162,7 @@ export default async function Home() {
                 className="size-full object-cover"
               />
               <div className="ov" aria-hidden>
-                <b className="font-display text-[22px]">Videokonferenzen, die vertraulich bleiben</b>
+                <b className="font-display text-[22px]">Videokonferenzen, die vertraulich sind und bleiben sollen</b>
                 <p>
                   Neu in Version 1.5: Transkription mit Whisper und Mistral, Chrome-Extension und besseres Debugging.
                 </p>
@@ -176,7 +175,7 @@ export default async function Home() {
             <div className="pt-7">
               <Logo name="meetling" alt="Meetling" height={28} />
               <h3 className="mt-4 text-[clamp(24px,2.4vw,30px)] font-bold leading-tight">
-                Videokonferenzen, die vertraulich bleiben
+                Videokonferenzen, die vertraulich sind und bleiben sollen
               </h3>
               <p className="mt-2.5 max-w-[620px] leading-relaxed text-ink-2">
                 Im Browser, mit Ende-zu-Ende-Verschlüsselung, Transkription und sicherem Dokumententausch. In der
