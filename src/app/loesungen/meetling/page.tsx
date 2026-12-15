@@ -6,13 +6,14 @@ import { SectionHead } from "@/components/Section";
 import { formatVersion, productVersions } from "@/lib/versions";
 import { FaqLink } from "@/components/FaqLink";
 import { MeetlingTrial } from "@/components/MeetlingTrial";
+import { MeetlingSuiteDiagram } from "@/components/MeetlingSuiteDiagram";
 import { JsonLd } from "@/components/JsonLd";
 import { abs, assetImage, breadcrumbNode, graph, ID, imageObject, pageMetadata, webPageNode } from "@/lib/seo";
 
 const PATH = "/loesungen/meetling/";
-const TITLE = "Meetling – Videokonferenzen, die vertraulich bleiben";
+const TITLE = "Meetling Suite – sichere Kommunikation für den Hochsicherheitsbereich";
 const DESCRIPTION =
-  "Meetling ist die datenschutzkonforme Open-Source-Videokonferenz von H2 invent: mit Hot Standby, Outlook-Plugin, sicherer Telefoneinwahl, Transkription und SSO.";
+  "Meetling Suite: Videokonferenz, Chat, Dateiaustausch und Telefonie aus Open Source, cloud-nativ auf Hardened Kubernetes, auch air-gapped und On-Premise.";
 const IMAGE = assetImage("videocall", "Laptop mit laufender Meetling-Konferenz");
 
 export const metadata: Metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: PATH, image: IMAGE });
@@ -31,7 +32,6 @@ const FEATURES = [
   ],
   ["Transkription", "Mitschriften mit Whisper und Mistral. Seit 1.5."],
   ["Secure-Document-Share", "Dokumente während der Konferenz sicher teilen. Seit 1.4."],
-  ["Livekit", "Medienserver für große Runden und stabile Verbindungen."],
   ["Anmeldung über Keycloak", "Mitarbeitende melden sich mit dem bestehenden Konto an."],
 ] as const;
 
@@ -48,11 +48,65 @@ const TRIAL_STEPS = [
   ["Link teilen", "Andere Teilnehmende brauchen nur denselben Link, um beizutreten."],
 ] as const;
 
+/** Bausteine der Suite: [Name, Grundlage, Beschreibung, optional, Link] */
+const SUITE: { name: string; base: string; text: string; optional?: boolean; href?: string }[] = [
+  {
+    name: "Jitsi Admin Customized",
+    base: "Jitsi Admin",
+    text: "Das Herz der Suite: Konferenzen planen, Räume und Teilnehmende verwalten, Lobby und Einladungen. Angepasst an Ihre Organisation.",
+    href: "/loesungen/jitsi-admin/",
+  },
+  {
+    name: "Livekit Provisioner Backends",
+    base: "Livekit",
+    text: "Stellen die Livekit-Medienserver für jede Konferenz bereit. So bleiben auch große Runden stabil.",
+  },
+  {
+    name: "Livekit Telefonanlagen-Integration",
+    base: "Livekit, SIP",
+    text: "Holt Telefonteilnehmende in die Konferenz, mit Raum-PIN, persönlicher PIN und vorgeschalteter Lobby.",
+  },
+  {
+    name: "Jitsi Admin Transkription",
+    base: "Whisper, Mistral",
+    text: "Erstellt auf Wunsch Mitschriften der Konferenz und legt sie in Jitsi Admin ab.",
+    optional: true,
+  },
+  {
+    name: "Meetling Chat",
+    base: "Matrix, Element",
+    text: "Ende-zu-Ende-verschlüsselter Chat für Teams und Organisationen, vor, während und nach der Konferenz.",
+    href: "/loesungen/element-messenger/",
+  },
+  {
+    name: "Meetling Data Share",
+    base: "Nextcloud",
+    text: "Dateien sicher teilen und gemeinsam bearbeiten, auf Servern unter Ihrer Kontrolle.",
+    href: "/loesungen/nextcloud/",
+  },
+  {
+    name: "Meetling Phone",
+    base: "Asterisk",
+    text: "Die Telefonanlage der Suite: verbindet Konferenzen mit dem Telefonnetz und bestehenden Telefonanlagen.",
+  },
+];
+
+const SUITE_GROUPS = [
+  { title: "Videokonferenz", items: SUITE.slice(0, 4) },
+  { title: "Chat, Dateien und Telefonie", items: SUITE.slice(4) },
+];
+
+const PLATFORM = [
+  ["Hochsichere deutsche Cloud", "Betrieb bei unseren Partnern für VS-Clouds in deutschen Rechenzentren."],
+  ["On-Premise", "In Ihrem eigenen Rechenzentrum, auf Wunsch air-gapped ohne Verbindung ins Internet."],
+  ["H2 invent Cloud", "Als SaaS aus der H2 invent Cloud, betrieben von uns in Deutschland."],
+] as const;
+
 export default function Page() {
   const version = productVersions().meetling;
   const crumbs = [
     { name: "Start", path: "/" },
-    { name: "Meetling", path: PATH },
+    { name: "Meetling Suite", path: PATH },
   ];
   const ld = graph(
     webPageNode({
@@ -66,7 +120,8 @@ export default function Page() {
     {
       "@type": "SoftwareApplication",
       "@id": `${abs(PATH)}#software`,
-      name: "Meetling",
+      name: "Meetling Suite",
+      alternateName: "Meetling",
       description: DESCRIPTION,
       url: abs(PATH),
       sameAs: ["https://meetling.de/"],
@@ -76,7 +131,7 @@ export default function Page() {
       softwareVersion: version.version,
       inLanguage: "de-DE",
       image: imageObject(IMAGE),
-      featureList: FEATURES.map(([t, d]) => `${t}: ${d}`),
+      featureList: [...SUITE.map((m) => `${m.name} (${m.base}): ${m.text}`), ...FEATURES.map(([t, d]) => `${t}: ${d}`)],
       publisher: { "@id": ID.org },
       author: { "@id": ID.org },
     },
@@ -89,7 +144,7 @@ export default function Page() {
         <Link className="ul" href="/">
           Start
         </Link>{" "}
-        <span aria-hidden>/</span> <span className="text-ink">Meetling</span>
+        <span aria-hidden>/</span> <span className="text-ink">Meetling Suite</span>
       </nav>
       <section className="hero-bg mt-6 overflow-hidden">
         <div className="grid min-h-[600px] md:grid-cols-2">
@@ -98,11 +153,12 @@ export default function Page() {
               <Logo name="meetling" alt="Meetling" height={34} />
               <div className="bar hx-bar mt-9" />
               <h1 className="hx-1 mt-6 text-[clamp(36px,4.2vw,60px)] font-bold leading-[1.06] [hyphens:auto]">
-                Videokonferenzen, die vertraulich bleiben
+                Die Meetling Suite für den Hochsicherheitsbereich
               </h1>
-              <p className="hx-2 mt-6 max-w-[520px] text-xl leading-relaxed text-ink-2">
-                Meetling läuft im Browser, ohne Installation. Entwickelt und betrieben von H2 invent in Lörrach,
-                quelloffen und datenschutzkonform.
+              <p className="hx-2 mt-6 max-w-[540px] text-xl leading-relaxed text-ink-2">
+                Videokonferenz, Chat, Dateiaustausch und Telefonie aus Open-Source-Anwendungen. Cloud-nativ auf Hardened
+                Kubernetes, in einer hochsicheren deutschen Cloud, On-Premise oder in der H2 invent Cloud, auch
+                air-gapped.
               </p>
               <div className="hx-3 mt-9 flex flex-wrap gap-3.5">
                 <a className="btn btn-red" href="#kostenlos-testen">
@@ -129,8 +185,8 @@ export default function Page() {
         <dl className="rv grid grid-cols-2 border-b border-rule lg:grid-cols-4">
           {[
             ["Lizenz", "Open Source"],
-            ["Betrieb", "Cloud oder On-Premise"],
-            ["Anmeldung", "Keycloak, SSO"],
+            ["Betrieb", "Cloud, On-Premise, air-gapped"],
+            ["Plattform", "Hardened Kubernetes"],
             ["Aktuelle Version", formatVersion(version)],
           ].map(([k, v], i) => (
             <div
@@ -143,8 +199,87 @@ export default function Page() {
           ))}
         </dl>
       </section>
+      <section className="wrap pt-24 lg:pt-28" aria-label="Bausteine der Suite">
+        <SectionHead title="Die Bausteine der Suite" />
+        <p className="rv mt-6 max-w-[760px] text-lg leading-relaxed text-ink-2">
+          Jede Anwendung ist Open Source und für den Hochsicherheitsbereich gehärtet. Sie setzen die Suite vollständig
+          ein oder starten mit der Videokonferenz und ergänzen Chat, Dateiaustausch und Telefonie später.
+        </p>
+        {SUITE_GROUPS.map((g) => (
+          <div key={g.title} className="mt-12">
+            <h3 className="rv text-sm font-semibold uppercase tracking-wide text-ink-2">{g.title}</h3>
+            <ul
+              className={`mt-4 grid gap-1 sm:grid-cols-2 ${g.items.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
+            >
+              {g.items.map((m, i) => (
+                <li key={m.name} className={`tile rv d${i % 3} relative flex flex-col px-7 pb-8 pt-8`}>
+                  {m.optional && (
+                    <span className="absolute right-5 top-5 border border-signal px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-signal">
+                      Optional
+                    </span>
+                  )}
+                  <div className="bar" />
+                  <h4 className="mt-6 text-xl font-bold leading-tight">{m.name}</h4>
+                  <p className="mt-1 text-sm font-semibold text-ink-2">basiert auf {m.base}</p>
+                  <p className="mt-3 flex-1 text-[15px] leading-normal text-ink-2">{m.text}</p>
+                  {m.href && (
+                    <Link
+                      href={m.href}
+                      className="arr ul mt-5 inline-flex items-center gap-2 font-display font-semibold"
+                    >
+                      Mehr erfahren <Arrow />
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+      <section className="wrap pt-24 lg:pt-28" aria-label="Zusammenspiel der Anwendungen">
+        <SectionHead title="So arbeitet die Suite zusammen" />
+        <MeetlingSuiteDiagram />
+        <ol className="rv mt-10 grid gap-x-12 gap-y-4 text-[15px] leading-relaxed text-ink-2 md:grid-cols-2">
+          {[
+            "Teilnehmende planen und betreten Konferenzen über Jitsi Admin, im Browser, in der App oder im Outlook-Plugin.",
+            "Jitsi Admin fordert die Konferenz beim Livekit Provisioner an, der die Medienserver bereitstellt.",
+            "Audio und Video laufen direkt zwischen den Teilnehmenden und den Livekit-Medienservern.",
+            "Wer per Telefon teilnimmt, kommt über Meetling Phone (Asterisk) und die Telefonanlagen-Integration in die Konferenz.",
+            "Die optionale Transkription erstellt Mitschriften und gibt sie an Jitsi Admin zurück.",
+            "Chat und Dateiaustausch laufen über Meetling Chat und Meetling Data Share, mit einer Anmeldung über Keycloak.",
+          ].map((t, i) => (
+            <li key={i} className="flex gap-4">
+              <span className="nm font-display text-xl font-bold text-signal">{i + 1}</span>
+              <span>{t}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section className="mt-24 bg-tint lg:mt-28" aria-label="Betrieb">
+        <div className="wrap py-24">
+          <SectionHead title="Cloud-nativ auf Hardened Kubernetes" />
+          <p className="rv mt-6 max-w-[760px] text-lg leading-relaxed text-ink-2">
+            Alle Anwendungen der Suite laufen als Container auf unserem gehärteten Kubernetes. Sie wählen, wo:
+          </p>
+          <div className="mt-12 grid gap-1 md:grid-cols-3">
+            {PLATFORM.map(([t, d], i) => (
+              <div key={t} className={`rv d${i} bg-paper px-7 pb-9 pt-8`}>
+                <div className="bar" />
+                <h3 className="mt-6 text-xl font-bold leading-tight">{t}</h3>
+                <p className="mt-2.5 text-[15px] leading-normal text-ink-2">{d}</p>
+              </div>
+            ))}
+          </div>
+          <Link
+            href="/loesungen/hardened-kubernetes/"
+            className="arr ul mt-9 inline-flex items-center gap-2 font-display font-semibold"
+          >
+            Mehr über Hardened Kubernetes <Arrow />
+          </Link>
+        </div>
+      </section>
       <section className="wrap pt-24 lg:pt-28" aria-label="Funktionen">
-        <SectionHead title="Was Meetling kann" />
+        <SectionHead title="Was die Videokonferenz kann" />
         <div className="mt-12 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(([t, d], i) => (
             <div key={t} className={`tile rv d${i % 3} px-7 pb-9 pt-8`}>

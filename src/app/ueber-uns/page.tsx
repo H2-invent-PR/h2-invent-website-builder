@@ -39,8 +39,8 @@ const PRODUCTS = [
   {
     logo: "meetling",
     alt: "Meetling",
-    title: "Meetling",
-    text: "Hochsichere Videokonferenzen für Unternehmen, Behörden und VS-Bereiche, als SaaS oder bei VS-Cloud-Anbietern. Mit Whiteboard, Notizen, Breakout-Räumen und Zugang per Browser, Telefon und App.",
+    title: "Meetling Suite",
+    text: "Hochsichere Videokonferenz, Chat, Dateiaustausch und Telefonie für Unternehmen, Behörden und VS-Bereiche, als SaaS, bei VS-Cloud-Anbietern oder On-Premise, auch air-gapped.",
     href: "/loesungen/meetling/",
   },
   {
