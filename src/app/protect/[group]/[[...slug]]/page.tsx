@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSection } from "@/lib/content";
+import { ProtectBar } from "@/components/ProtectBar";
 
 // Geschützter Bereich: statisch im Export, Zugriff prüft ausschließlich der oauth2-proxy vor nginx.
 export const dynamicParams = false;
@@ -15,9 +16,7 @@ export default async function Page({ params }: { params: Promise<{ group: string
   if (!e) notFound();
   return (
     <>
-      <div className="bg-tint">
-        <p className="wrap py-3 text-[15px]">Geschützter Bereich für die Gruppe „{group}“. Anmeldung über Keycloak.</p>
-      </div>
+      <ProtectBar group={group} />
       <article className="wrap pb-28 pt-16">
         <div className="bar" />
         <h1 className="mt-6 text-[clamp(34px,4.4vw,52px)] font-bold">{e.title}</h1>

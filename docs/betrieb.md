@@ -13,26 +13,76 @@ dem Template erzeugt wird.
 
 ## Geschützter Bereich mit Keycloak
 
-nginx fragt für jede Anfrage unter `/protect/<gruppe>/` per `auth_request` beim oauth2-proxy
-`/oauth2/auth?allowed_groups=<gruppe>` an. Ist der Proxy nicht erreichbar, bleibt der Bereich gesperrt.
+Inhalte aus `protect/<gruppe>/` im Content-Repo liegen unter `/protect/<gruppe>/`. nginx fragt für jede Anfrage per
+`auth_request` beim oauth2-proxy `/oauth2/auth?allowed_groups=<gruppe>` an:
 
-oauth2-proxy (Beispiel, Werte anpassen):
+| Antwort oauth2-proxy   | nginx                                                                |
+| ---------------------- | -------------------------------------------------------------------- |
+| 202 (Gruppe passt)     | liefert die Seite bzw. Datei aus                                     |
+| 401 (nicht angemeldet) | 302 auf `/oauth2/start?rd=<Pfad>`, weiter zur Anmeldung bei Keycloak |
+| 403 (andere Gruppe)    | Seite `/zugriff-verweigert/` mit Status 403                          |
+| nicht erreichbar       | 500, der Bereich bleibt gesperrt                                     |
 
+Die Gruppe liest nginx aus `$request_uri`. Passt sie nicht zur Gruppe im normalisierten Pfad (z. B.
+`/protect/a/../b/`), antwortet nginx mit 404, bevor oauth2-proxy gefragt wird. Regressionstests:
+`tests/unit/nginx-protect.test.ts`.
+
+Die Leiste oben im Bereich zeigt den angemeldeten Namen (`/oauth2/userinfo`) und „Abmelden“
+(`/oauth2/sign_out?rd=/`). Mit `OAUTH2_PROXY_BACKEND_LOGOUT_URL` beendet oauth2-proxy dabei auch die Sitzung in
+Keycloak.
+
+### oauth2-proxy
+
+Konfiguration: `deploy/oauth2-proxy/oauth2-proxy.cfg` (keycloak-oidc, PKCE, nur Auth-Antworten über
+`static://202`, Cookie `_h2_protect`, 8 Stunden, HttpOnly, SameSite=Lax). Umgebungsabhängige Werte als Env:
+
+| Env-Variable                      | Wert                                                                                        |
+| --------------------------------- | ------------------------------------------------------------------------------------------- |
+| `OAUTH2_PROXY_OIDC_ISSUER_URL`    | `https://<keycloak>/realms/<realm>`                                                         |
+| `OAUTH2_PROXY_CLIENT_ID`          | `h2-invent-website`                                                                         |
+| `OAUTH2_PROXY_REDIRECT_URL`       | `https://h2-invent.com/oauth2/callback`                                                     |
+| `OAUTH2_PROXY_BACKEND_LOGOUT_URL` | `https://<keycloak>/realms/<realm>/protocol/openid-connect/logout?id_token_hint={id_token}` |
+| `OAUTH2_PROXY_TRUSTED_PROXY_IPS`  | Sidecar: `127.0.0.1/32`                                                                     |
+| `OAUTH2_PROXY_CLIENT_SECRET`      | nur als Secret                                                                              |
+| `OAUTH2_PROXY_COOKIE_SECRET`      | nur als Secret, 32 Byte: `openssl rand -base64 32 \| tr -- '+/' '-_'`                       |
+
+Beispiele: `deploy/compose/docker-compose.yml` (eigener Dienst, `OAUTH2_PROXY_UPSTREAM=oauth2-proxy:4180`) und
+`deploy/kubernetes/website-mit-oauth2-proxy.yaml` (Sidecar, Standard `127.0.0.1:4180`). Image per Digest gepinnt
+(v7.15.6).
+
+### Keycloak-Client einrichten
+
+1. Client `h2-invent-website` anlegen: OpenID Connect, „Client authentication“ an (vertraulich), nur „Standard flow“.
+2. Valid redirect URIs: `https://h2-invent.com/oauth2/callback`; Valid post logout redirect URIs: `https://h2-invent.com/*`.
+3. Advanced → „Proof Key for Code Exchange Code Challenge Method“: `S256`.
+4. Client scopes → `h2-invent-website-dedicated` → Mapper „Group Membership“: Token Claim Name `groups`,
+   „Full group path“ aus, in ID-Token, Access-Token und Userinfo.
+5. Gruppen anlegen, die genau wie die Ordner im Content-Repo heißen (`protect/partner/` → Gruppe `partner`), und
+   Benutzer zuordnen. Benutzer brauchen eine bestätigte E-Mail-Adresse.
+6. Client-Secret (Tab „Credentials“) als `OAUTH2_PROXY_CLIENT_SECRET` hinterlegen.
+
+### Lokal entwickeln
+
+`deploy/dev/docker-compose.yml` startet Keycloak mit dem Test-Realm `h2-dev` (`deploy/dev/realm-h2-dev.json`),
+oauth2-proxy und nginx mit dem lokalen Export:
+
+```bash
+npm run build
+docker compose -f deploy/dev/docker-compose.yml up -d
+# nach jedem weiteren npm run build: docker compose -f deploy/dev/docker-compose.yml restart website
+sh deploy/dev/smoke-test.sh
 ```
---provider=keycloak-oidc
---oidc-issuer-url=https://<keycloak>/realms/<realm>
---client-id=<client>
---email-domain=*
---oidc-groups-claim=groups
---reverse-proxy=true
---set-xauthrequest=true
---cookie-secure=true
---http-address=0.0.0.0:4180
-```
 
-`OAUTH2_PROXY_CLIENT_SECRET` und `OAUTH2_PROXY_COOKIE_SECRET` kommen ausschließlich aus einem
-Kubernetes-Secret. Im Keycloak-Client braucht es einen Mapper, der die Gruppen als `groups` in das Token schreibt
-(Gruppennamen ohne führenden Schrägstrich, passend zum Ordnernamen im Content-Repo).
+| Benutzer (Passwort = Name) | Gruppe    | Ergebnis auf `/protect/partner/` |
+| -------------------------- | --------- | -------------------------------- |
+| `partner-test`             | `partner` | Seite wird angezeigt             |
+| `kunde-test`               | `kunden`  | „Kein Zugriff“ (403)             |
+| `ohne-gruppe`              | –         | „Kein Zugriff“ (403)             |
+
+Keycloak-Admin: <http://localhost:8180/admin> (`admin` / `admin`). `npm run build` legt `out/` neu an; danach und nach
+Änderungen an `docker/nginx.conf` den Website-Container neu starten:
+`docker compose -f deploy/dev/docker-compose.yml restart website`. Alle Zugangsdaten dort sind Testwerte nur für die
+lokale Umgebung.
 
 ## Releases
 

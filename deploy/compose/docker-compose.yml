@@ -1,0 +1,34 @@
+# Beispiel für den Betrieb mit Docker Compose: Website, Chat-Proxy und oauth2-proxy für /protect.
+# TLS terminiert ein vorgelagerter Reverse-Proxy (Ingress), der auf website:8080 weiterleitet.
+services:
+  website:
+    image: reg.h2-invent.com/h2-invent-website/nextjs:latest
+    read_only: true
+    tmpfs: [/tmp, /etc/nginx/conf.d]
+    environment:
+      OAUTH2_PROXY_UPSTREAM: oauth2-proxy:4180
+      CHAT_PROXY_UPSTREAM: chat:8081
+      REAL_IP_FROM: 10.0.0.0/8 # Netz des Reverse-Proxys anpassen
+    depends_on: [oauth2-proxy, chat]
+
+  oauth2-proxy:
+    # v7.15.6, per Digest gepinnt
+    image: quay.io/oauth2-proxy/oauth2-proxy@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
+    read_only: true
+    command: ["--config=/etc/oauth2-proxy/oauth2-proxy.cfg"]
+    volumes:
+      - ../oauth2-proxy/oauth2-proxy.cfg:/etc/oauth2-proxy/oauth2-proxy.cfg:ro
+    environment:
+      OAUTH2_PROXY_OIDC_ISSUER_URL: https://<keycloak>/realms/<realm>
+      OAUTH2_PROXY_CLIENT_ID: h2-invent-website
+      OAUTH2_PROXY_REDIRECT_URL: https://h2-invent.com/oauth2/callback
+      OAUTH2_PROXY_BACKEND_LOGOUT_URL: https://<keycloak>/realms/<realm>/protocol/openid-connect/logout?id_token_hint={id_token}
+    env_file: oauth2-proxy.env # OAUTH2_PROXY_CLIENT_SECRET und OAUTH2_PROXY_COOKIE_SECRET, nicht ins Repo
+
+  chat:
+    image: reg.h2-invent.com/h2-invent-website/chat-proxy:latest
+    read_only: true
+    environment:
+      MISTRAL_LIBRARY_IDS: <library_id>
+      SITE_INDEX_URL: http://website:8080/search.json
+    env_file: chat.env # MISTRAL_API_KEY, nicht ins Repo

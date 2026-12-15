@@ -117,7 +117,17 @@ export const CODE_ROUTES = [
 ];
 /** Seiten, die vom Content-Repo in den Code umgezogen sind. Alte temp-Einträge mit diesen Pfaden werden ignoriert. */
 export const MOVED_TO_CODE = ["/ueber-uns/"];
-export const RESERVED_PREFIXES = ["/blog/", "/tutorials/", "/protect/", "/loesungen/", "/img/", "/content/", "/_next/"];
+export const RESERVED_PREFIXES = [
+  "/blog/",
+  "/tutorials/",
+  "/protect/",
+  "/zugriff-verweigert/",
+  "/oauth2/",
+  "/loesungen/",
+  "/img/",
+  "/content/",
+  "/_next/",
+];
 
 /** Entscheidungen zu Suchmaschinen und Sprachmodellen. */
 export const SEO = {
