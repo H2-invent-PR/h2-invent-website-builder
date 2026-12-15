@@ -1,0 +1,98 @@
+{
+  "realm": "h2-dev",
+  "enabled": true,
+  "displayName": "H2 invent Entwicklung",
+  "groups": [
+    {
+      "name": "partner"
+    },
+    {
+      "name": "kunden"
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "h2-invent-website",
+      "name": "h2-invent.com (lokal)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "nur-lokal-entwicklung",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://localhost:8080/oauth2/callback"],
+      "webOrigins": ["http://localhost:8080"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:8080/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "partner-test",
+      "enabled": true,
+      "email": "partner-test@example.org",
+      "emailVerified": true,
+      "firstName": "Partner",
+      "lastName": "Test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "partner-test",
+          "temporary": false
+        }
+      ],
+      "groups": ["/partner"]
+    },
+    {
+      "username": "kunde-test",
+      "enabled": true,
+      "email": "kunde-test@example.org",
+      "emailVerified": true,
+      "firstName": "Kunde",
+      "lastName": "Test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "kunde-test",
+          "temporary": false
+        }
+      ],
+      "groups": ["/kunden"]
+    },
+    {
+      "username": "ohne-gruppe",
+      "enabled": true,
+      "email": "ohne-gruppe@example.org",
+      "emailVerified": true,
+      "firstName": "Ohne",
+      "lastName": "Test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "ohne-gruppe",
+          "temporary": false
+        }
+      ],
+      "groups": []
+    }
+  ]
+}

@@ -18,6 +18,15 @@ HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`
 `Cross-Origin-Opener-Policy`, `X-Frame-Options: DENY`. `/protect` zusätzlich `Cache-Control: private, no-store`
 und `X-Robots-Tag: noindex`.
 
+## Geschützter Bereich
+
+- Zugriff nur über oauth2-proxy (Keycloak, PKCE). Die Gruppe kommt aus `$request_uri`; weicht sie von der Gruppe im
+  normalisierten Pfad ab (`..`, `%2e%2e`, `//`), antwortet nginx mit 404. Ist oauth2-proxy nicht erreichbar, bleibt
+  der Bereich gesperrt.
+- `/protect` erscheint nicht in Sitemap, Suche, `llms.txt` und Chat-Quellen.
+- Behobene Lücken (2026-12-15): Die Gruppe wurde aus `$uri` gelesen und war im `auth_request` leer, jede
+  angemeldete Person kam in jeden Bereich. Über `/protect/a/../b/` kamen Mitglieder von `a` an Inhalte von `b`.
+
 ## Inhalte als fremde Eingabe
 
 - Rohes HTML im Markdown wird nicht übernommen.
@@ -35,5 +44,8 @@ und `X-Robots-Tag: noindex`.
 
 ## Datenschutz
 
-Keine Cookies. Im `localStorage` steht nur die Auswahl aus dem Cookie-Hinweis (`h2-consent-v1`).
+Auf den öffentlichen Seiten keine Cookies. Im `localStorage` steht nur die Auswahl aus dem Cookie-Hinweis
+(`h2-consent-v1`). Im geschützten Bereich setzt oauth2-proxy nach der Anmeldung das technisch notwendige
+Sitzungscookie `_h2_protect` (HttpOnly, Secure, SameSite=Lax, 8 Stunden) und kurzzeitig ein CSRF-Cookie für den
+Anmeldeablauf.
 Der KI-Assistent sendet erst nach Zustimmung Daten an den Chat-Proxy.

@@ -1,0 +1,68 @@
+# Beispiel: Website mit oauth2-proxy als Sidecar (nginx erreicht ihn über 127.0.0.1:4180, Standard im Image).
+# Werte in <…> anpassen. Secret und ConfigMap anlegen:
+#   kubectl create secret generic website-oauth2-proxy \
+#     --from-literal=client-secret='<aus Keycloak>' \
+#     --from-literal=cookie-secret="$(openssl rand -base64 32 | tr -- '+/' '-_')"
+#   kubectl create configmap website-oauth2-proxy --from-file=oauth2-proxy.cfg=deploy/oauth2-proxy/oauth2-proxy.cfg
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: website
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: website }
+  template:
+    metadata:
+      labels: { app: website }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: website
+          image: reg.h2-invent.com/h2-invent-website/nextjs:<version>
+          ports: [{ containerPort: 8080, name: http }]
+          env:
+            - { name: CHAT_PROXY_UPSTREAM, value: "website-chat:8081" }
+            - { name: REAL_IP_FROM, value: "<Pod-Netz des Ingress>" }
+          readinessProbe: { httpGet: { path: /healthz, port: http } }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: nginx-conf, mountPath: /etc/nginx/conf.d }
+        - name: oauth2-proxy
+          # v7.15.6, per Digest gepinnt
+          image: quay.io/oauth2-proxy/oauth2-proxy@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
+          args: ["--config=/etc/oauth2-proxy/oauth2-proxy.cfg"]
+          env:
+            - { name: OAUTH2_PROXY_OIDC_ISSUER_URL, value: "https://<keycloak>/realms/<realm>" }
+            - { name: OAUTH2_PROXY_CLIENT_ID, value: "h2-invent-website" }
+            - { name: OAUTH2_PROXY_REDIRECT_URL, value: "https://h2-invent.com/oauth2/callback" }
+            - name: OAUTH2_PROXY_BACKEND_LOGOUT_URL
+              value: "https://<keycloak>/realms/<realm>/protocol/openid-connect/logout?id_token_hint={id_token}"
+            # nginx im selben Pod ist der einzige Proxy, dem X-Forwarded-* geglaubt wird
+            - { name: OAUTH2_PROXY_TRUSTED_PROXY_IPS, value: "127.0.0.1/32" }
+            - name: OAUTH2_PROXY_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: website-oauth2-proxy, key: client-secret } }
+            - name: OAUTH2_PROXY_COOKIE_SECRET
+              valueFrom: { secretKeyRef: { name: website-oauth2-proxy, key: cookie-secret } }
+          readinessProbe: { httpGet: { path: /ready, port: 4180 } }
+          livenessProbe: { httpGet: { path: /ping, port: 4180 } }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: oauth2-proxy-config, mountPath: /etc/oauth2-proxy, readOnly: true }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        - { name: nginx-conf, emptyDir: {} }
+        - { name: oauth2-proxy-config, configMap: { name: website-oauth2-proxy } }

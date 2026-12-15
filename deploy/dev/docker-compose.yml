@@ -1,0 +1,70 @@
+# Lokale Entwicklungsumgebung für den geschützten Bereich: Keycloak, oauth2-proxy und nginx mit dem
+# statischen Export aus ../../out. Nur für die Entwicklung, alle Zugangsdaten sind Testwerte.
+#
+#   npm run build                      # erzeugt ./out (mit content-sample: Gruppe "partner")
+#   docker compose -f deploy/dev/docker-compose.yml up
+#   http://localhost:8080/protect/partner/   Anmeldung: partner-test / partner-test
+#   Nach jedem weiteren npm run build: docker compose -f deploy/dev/docker-compose.yml restart website
+#
+# Keycloak-Admin: http://localhost:8180/admin (admin / admin)
+name: h2-website-dev
+
+services:
+  keycloak:
+    # Keycloak 26.8.2, per Digest gepinnt
+    image: quay.io/keycloak/keycloak@sha256:8671e6d0c04be1cbad611282a4f01180c548af08a2b028686b00245e90c24406
+    command: ["start-dev", "--import-realm", "--http-port=8180"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # Browser erreicht Keycloak über localhost, oauth2-proxy im Compose-Netz über keycloak:8180
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./realm-h2-dev.json:/opt/keycloak/data/import/realm-h2-dev.json:ro
+    ports: ["8180:8180"]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3",
+        ]
+      interval: 5s
+      retries: 60
+
+  oauth2-proxy:
+    image: quay.io/oauth2-proxy/oauth2-proxy@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
+    command: ["--config=/etc/oauth2-proxy/oauth2-proxy.cfg"]
+    volumes:
+      - ../oauth2-proxy/oauth2-proxy.cfg:/etc/oauth2-proxy/oauth2-proxy.cfg:ro
+    environment:
+      OAUTH2_PROXY_CLIENT_ID: h2-invent-website
+      OAUTH2_PROXY_CLIENT_SECRET: nur-lokal-entwicklung
+      OAUTH2_PROXY_COOKIE_SECRET: lokal-entwicklung-32-zeichen-xyz
+      OAUTH2_PROXY_REDIRECT_URL: http://localhost:8080/oauth2/callback
+      OAUTH2_PROXY_COOKIE_SECURE: "false"
+      # Ohne Discovery: Browser-Adressen über localhost, Server-zu-Server über keycloak:8180
+      OAUTH2_PROXY_OIDC_ISSUER_URL: http://localhost:8180/realms/h2-dev
+      OAUTH2_PROXY_SKIP_OIDC_DISCOVERY: "true"
+      OAUTH2_PROXY_LOGIN_URL: http://localhost:8180/realms/h2-dev/protocol/openid-connect/auth
+      OAUTH2_PROXY_REDEEM_URL: http://keycloak:8180/realms/h2-dev/protocol/openid-connect/token
+      OAUTH2_PROXY_OIDC_JWKS_URL: http://keycloak:8180/realms/h2-dev/protocol/openid-connect/certs
+      OAUTH2_PROXY_BACKEND_LOGOUT_URL: http://keycloak:8180/realms/h2-dev/protocol/openid-connect/logout?id_token_hint={id_token}
+    depends_on:
+      keycloak: { condition: service_healthy }
+
+  website:
+    # Gleiche Basis wie das Website-Image, aber mit dem lokalen Export statt Image-Build
+    image: nginxinc/nginx-unprivileged:1.30-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+    volumes:
+      - ../../out:/usr/share/nginx/html:ro
+      - ../../docker/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+      - ../../docker/security-headers.conf:/etc/nginx/snippets/security-headers.conf:ro
+    environment:
+      OAUTH2_PROXY_UPSTREAM: oauth2-proxy:4180
+      CHAT_PROXY_UPSTREAM: 127.0.0.1:8081 # kein Chat lokal, /api/chat antwortet mit 503
+      REAL_IP_FROM: 127.0.0.1
+      ROBOTS_NOINDEX: "true"
+    ports: ["8080:8080"]
+    depends_on: [oauth2-proxy]
