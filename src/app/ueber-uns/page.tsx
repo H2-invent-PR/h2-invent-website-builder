@@ -47,7 +47,7 @@ const PRODUCTS = [
     logo: "jitsi-admin",
     alt: "Jitsi Admin",
     title: "Jitsi Admin",
-    text: "Plant und verwaltet Jitsi-Meet-Konferenzen: Terminplaner, Terminumfragen, Telefoneinwahl und Webinare.",
+    text: "Plant und verwaltet Videokonferenzen auf Livekit: Terminplaner, Terminumfragen, Telefoneinwahl und Webinare.",
     href: "/loesungen/jitsi-admin/",
   },
   {
