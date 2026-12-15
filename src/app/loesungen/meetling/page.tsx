@@ -51,43 +51,37 @@ const TRIAL_STEPS = [
 /** Bausteine der Suite: [Name, Grundlage, Beschreibung, optional, Link] */
 const SUITE: { name: string; base?: string; text: string; optional?: boolean; href?: string }[] = [
   {
-    name: "Jitsi Admin Customized",
+    name: "Meetling Admin",
     base: "Jitsi Admin",
     text: "Das Herz der Suite: Konferenzen planen, Räume und Teilnehmende verwalten, Lobby und Einladungen. Angepasst an Ihre Organisation.",
     href: "/loesungen/jitsi-admin/",
   },
   {
-    name: "Livekit Provisioner Backends",
-    base: "Livekit",
-    text: "Stellen die Livekit-Medienserver für jede Konferenz bereit. So bleiben auch große Runden stabil.",
+    name: "Meetling Provisioner",
+    text: "Stellt die Medienserver für jede Konferenz bereit. So bleiben auch große Runden stabil.",
   },
   {
-    name: "Livekit Telefonanlagen-Integration",
-    base: "Livekit, SIP",
+    name: "Meetling Telefoneinwahl",
     text: "Holt Telefonteilnehmende in die Konferenz, mit Raum-PIN, persönlicher PIN und vorgeschalteter Lobby.",
     optional: true,
   },
   {
-    name: "Jitsi Admin Transkription",
-    base: "Whisper, Mistral",
-    text: "Erstellt auf Wunsch Mitschriften der Konferenz und legt sie in Jitsi Admin ab.",
+    name: "Meetling Transkription",
+    text: "Erstellt auf Wunsch Mitschriften der Konferenz und legt sie in Meetling Admin ab.",
     optional: true,
   },
   {
     name: "Meetling Chat",
-    base: "Matrix, Element",
     text: "Ende-zu-Ende-verschlüsselter Chat für Teams und Organisationen, vor, während und nach der Konferenz.",
     href: "/loesungen/element-messenger/",
   },
   {
     name: "Meetling Data Share",
-    base: "Nextcloud",
     text: "Dateien sicher teilen und gemeinsam bearbeiten, auf Servern unter Ihrer Kontrolle.",
     href: "/loesungen/nextcloud/",
   },
   {
     name: "Meetling Phone",
-    base: "Asterisk",
     text: "Die Telefonanlage der Suite: verbindet Konferenzen mit dem Telefonnetz und bestehenden Telefonanlagen.",
   },
   {
@@ -250,11 +244,11 @@ export default function Page() {
         <MeetlingSuiteDiagram />
         <ol className="rv mt-10 grid gap-x-12 gap-y-4 text-[15px] leading-relaxed text-ink-2 md:grid-cols-2">
           {[
-            "Teilnehmende planen und betreten Konferenzen über Jitsi Admin, im Browser, in der App oder im Outlook-Plugin.",
-            "Jitsi Admin fordert die Konferenz beim Livekit Provisioner an, der die Medienserver bereitstellt.",
-            "Audio und Video laufen direkt zwischen den Teilnehmenden und den Livekit-Medienservern.",
-            "Wer per Telefon teilnimmt, kommt über Meetling Phone (Asterisk) und die optionale Telefonanlagen-Integration in die Konferenz.",
-            "Die optionale Transkription erstellt Mitschriften und gibt sie an Jitsi Admin zurück.",
+            "Teilnehmende planen und betreten Konferenzen über Meetling Admin, im Browser, in der App oder im Outlook-Plugin.",
+            "Meetling Admin fordert die Konferenz beim Meetling Provisioner an, der die Medienserver bereitstellt.",
+            "Audio und Video laufen direkt zwischen den Teilnehmenden und den Medienservern.",
+            "Wer per Telefon teilnimmt, kommt über Meetling Phone und die optionale Meetling Telefoneinwahl in die Konferenz.",
+            "Die optionale Meetling Transkription erstellt Mitschriften und gibt sie an Meetling Admin zurück.",
             "Chat, Dateiaustausch und die optionale E-Mail laufen über eigene Anwendungen der Suite, mit einer Anmeldung über Keycloak.",
           ].map((t, i) => (
             <li key={i} className="flex gap-4">
@@ -267,8 +261,9 @@ export default function Page() {
       <section className="mt-24 bg-tint lg:mt-28" aria-label="Betrieb">
         <div className="wrap py-24">
           <SectionHead title="Cloud-nativ auf Hardened Kubernetes" />
-          <p className="rv mt-6 max-w-[760px] text-lg leading-relaxed text-ink-2">
-            Alle Anwendungen der Suite laufen als Container auf unserem gehärteten Kubernetes. Sie wählen, wo:
+          <p className="rv mt-6 text-lg leading-relaxed text-ink-2">
+            Alle Anwendungen der Suite laufen als Container auf unserem gehärteten Kubernetes.{" "}
+            <span className="whitespace-nowrap">Sie wählen, wo:</span>
           </p>
           <div className="mt-12 grid gap-1 md:grid-cols-3">
             {PLATFORM.map(([t, d], i) => (

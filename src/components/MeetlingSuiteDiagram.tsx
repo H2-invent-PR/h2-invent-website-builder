@@ -86,10 +86,10 @@ export function MeetlingSuiteDiagram() {
         >
           <title id="suite-title">So arbeiten die Anwendungen der Meetling Suite zusammen</title>
           <desc id="suite-desc">
-            Nutzerinnen und Nutzer greifen per Browser oder App auf Jitsi Admin, Meetling Chat, Meetling Data Share und
-            die optionale E-Mail zu, per Telefon auf Meetling Phone. Jitsi Admin fordert Konferenzen beim Livekit
-            Provisioner an, der die Livekit-Medienserver bereitstellt. Über die optionale Telefonanlagen-Integration und
-            Asterisk sind Telefonteilnehmende eingebunden, die optionale Transkription liefert Mitschriften an Jitsi
+            Nutzerinnen und Nutzer greifen per Browser oder App auf Meetling Admin, Meetling Chat, Meetling Data Share
+            und die optionale E-Mail zu, per Telefon auf Meetling Phone. Meetling Admin fordert Konferenzen beim
+            Meetling Provisioner an, der die Medienserver bereitstellt. Über die optionale Meetling Telefoneinwahl sind
+            Telefonteilnehmende eingebunden, die optionale Meetling Transkription liefert Mitschriften an Meetling
             Admin. Alles läuft auf Hardened Kubernetes in einer hochsicheren deutschen Cloud, On-Premise oder in der H2
             invent Cloud, auch air-gapped.
           </desc>
@@ -122,24 +122,24 @@ export function MeetlingSuiteDiagram() {
           <text x={56} y={150} fontSize={12} fontWeight={700} letterSpacing={1.2} fill="var(--ink)">
             MEETLING SUITE · ANWENDUNGEN
           </text>
-          <Box x={60} y={166} w={230} title="Jitsi Admin" sub="Customized: Planung, Räume" accent />
-          <Box x={330} y={166} w={170} title="Meetling Chat" sub="Matrix, Element" />
-          <Box x={520} y={166} w={160} title="Data Share" sub="Nextcloud" />
+          <Box x={60} y={166} w={230} title="Meetling Admin" sub="basiert auf Jitsi Admin" accent />
+          <Box x={330} y={166} w={170} title="Meetling Chat" sub="verschlüsselter Chat" />
+          <Box x={520} y={166} w={160} title="Data Share" sub="Dateien teilen" />
           <Box x={720} y={166} w={160} title="E-Mail" sub="sicher, eigene Server" dashed tag="OPTIONAL" />
-          <Box x={920} y={166} w={220} title="Meetling Phone" sub="Asterisk" />
+          <Box x={920} y={166} w={220} title="Meetling Phone" sub="Telefonanlage" />
 
           {/* Medien und Dienste */}
-          <Box x={60} y={330} w={210} title="Livekit Provisioner" sub="Backends" />
+          <Box x={60} y={330} w={210} title="Meetling Provisioner" sub="je Konferenz" />
           <rect x={312} y={318} width={288} height={96} fill="var(--paper)" stroke="var(--rule-2)" strokeWidth={1.5} />
           <rect x={306} y={324} width={288} height={96} fill="var(--paper)" stroke="var(--rule-2)" strokeWidth={1.5} />
-          <Box x={300} y={330} w={288} title="Livekit-Medienserver" sub="Audio und Video der Konferenzen" />
-          <Box x={640} y={330} w={240} title="Transkription" sub="Mitschriften" dashed tag="OPTIONAL" />
+          <Box x={300} y={330} w={288} title="Medienserver" sub="Audio und Video der Konferenzen" />
+          <Box x={640} y={330} w={240} title="Meetling Transkription" sub="Mitschriften" dashed tag="OPTIONAL" />
           <Box
-            x={920}
+            x={898}
             y={330}
-            w={220}
-            title="Telefonie-Integration"
-            sub="Livekit und Telefonanlage"
+            w={252}
+            title="Meetling Telefoneinwahl"
+            sub="Telefon in die Konferenz"
             dashed
             tag="OPTIONAL"
           />
