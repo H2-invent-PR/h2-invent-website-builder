@@ -23,6 +23,10 @@ export type ChatResponse = { status: number; body: Record<string, unknown> };
 
 export declare const DEFAULT_MODEL: string;
 export declare const DEFAULT_INSTRUCTIONS: string;
+export declare const FOLLOW_UP_MARKER: string;
+export declare const FOLLOW_UP_RULE: string;
+export declare const FOLLOW_UP_LIMITS: Readonly<{ max: number; maxChars: number }>;
+export declare function splitFollowUps(text: string): { answer: string; followUps: string[] };
 export declare function conversationBody(
   cfg: Pick<Config, "agentId" | "model" | "instructions" | "libraryIds" | "temperature">,
   messages: Message[],

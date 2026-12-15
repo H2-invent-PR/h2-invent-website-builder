@@ -5,6 +5,8 @@ import {
   conversationBody,
   createChatHandler,
   DEFAULT_INSTRUCTIONS,
+  FOLLOW_UP_RULE,
+  splitFollowUps,
   createRateLimiter,
   loadConfig,
   mapSources,
@@ -148,7 +150,7 @@ describe("createChatHandler", () => {
     const r = await handle(req(ask));
     expect(r).toEqual({
       status: 200,
-      body: { answer: "Antwort.", sources: [{ href: "/loesungen/produkt/", title: "Produkt" }] },
+      body: { answer: "Antwort.", sources: [{ href: "/loesungen/produkt/", title: "Produkt" }], followUps: [] },
     });
     const [url, init] = fetch.mock.calls.find((c) => String(c[0]).endsWith("/conversations"))!;
     expect(url).toBe("https://api.mistral.ai/v1/conversations");
@@ -191,12 +193,12 @@ describe("createChatHandler", () => {
         SITE_INDEX_URL: "",
       },
     );
-    expect((await ohne.handle(req(ask))).body).toEqual({ answer: "A", sources: [] });
+    expect((await ohne.handle(req(ask))).body).toEqual({ answer: "A", sources: [], followUps: [] });
     const fetch = vi.fn((url: string) =>
       url.endsWith("/search.json") ? Promise.reject(new Error("weg")) : json(answer([{ type: "text", text: "B" }])),
     );
     const h = createChatHandler(loadConfig(ENV), { fetch: fetch as unknown as typeof globalThis.fetch });
-    expect((await h(req(ask))).body).toEqual({ answer: "B", sources: [] });
+    expect((await h(req(ask))).body).toEqual({ answer: "B", sources: [], followUps: [] });
   });
 });
 
@@ -206,7 +208,7 @@ describe("Betrieb ohne Agent", () => {
     const body = conversationBody(loadConfig(ENV_LIB), [{ role: "user", content: "Frage" }]);
     expect(body).toMatchObject({
       model: "mistral-medium-latest",
-      instructions: DEFAULT_INSTRUCTIONS,
+      instructions: `${DEFAULT_INSTRUCTIONS}\n\n${FOLLOW_UP_RULE}`,
       tools: [{ type: "document_library", library_ids: ["lib_1", "lib_2"] }],
       completion_args: { temperature: 0.3 },
       store: false,
@@ -223,7 +225,7 @@ describe("Betrieb ohne Agent", () => {
     });
     expect(conversationBody(c, [])).toMatchObject({
       model: "mistral-small-latest",
-      instructions: "Kurz.",
+      instructions: `Kurz.\n\n${FOLLOW_UP_RULE}`,
       completion_args: { temperature: 0 },
     });
   });
@@ -275,5 +277,38 @@ describe("describeError", () => {
     expect(out).not.toContain("Geheime Frage");
     expect(describeError("kurz")).toBe(": kurz");
     expect(describeError(undefined)).toBe("");
+  });
+});
+
+describe("Folgefragen", () => {
+  it("trennt Folgefragen nach dem Marker ab", () => {
+    expect(splitFollowUps("Antwort **fett**.\n\n[[folgefragen]]\n- Wie teste ich das?\n- **Was** kostet es?")).toEqual({
+      answer: "Antwort **fett**.",
+      followUps: ["Wie teste ich das?", "Was kostet es?"],
+    });
+  });
+  it("erkennt auch eine Zeile „Folgefragen:“ mit nummerierter Liste", () => {
+    expect(splitFollowUps("Text\n\n**Mögliche Folgefragen:**\n1. Eins?\n2) Zwei?")).toEqual({
+      answer: "Text",
+      followUps: ["Eins?", "Zwei?"],
+    });
+  });
+  it("entfernt Links und Markdown, kürzt, ohne Duplikate, höchstens drei", () => {
+    const lang = "x".repeat(200);
+    const r = splitFollowUps(`A\n[[folgefragen]]\n- [Seite](/x) öffnen?\n- \`Code\`?\n- \`Code\`?\n- ${lang}\n- vier`);
+    expect(r.followUps).toEqual(["Seite öffnen?", "Code?", "x".repeat(120)]);
+  });
+  it("ohne Marker bleibt die Antwort unverändert", () => {
+    expect(splitFollowUps(" Nur Text\n- Liste ")).toEqual({ answer: "Nur Text\n- Liste", followUps: [] });
+  });
+  it("liefert die Folgefragen im Body der Antwort", async () => {
+    const { handle } = setup(answer([{ type: "text", text: "Antwort.\n[[folgefragen]]\n- Weiter?" }]));
+    const r = await handle(req(ask));
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ answer: "Antwort.", followUps: ["Weiter?"] });
+  });
+  it("nur Folgefragen ohne Antwort gilt als leere Antwort", async () => {
+    const { handle } = setup(answer([{ type: "text", text: "[[folgefragen]]\n- Weiter?" }]));
+    expect((await handle(req(ask))).status).toBe(502);
   });
 });

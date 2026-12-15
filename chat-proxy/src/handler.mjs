@@ -16,6 +16,58 @@ export const DEFAULT_INSTRUCTIONS = [
   "Gib keine Preise, Zusagen oder Rechtsauskünfte, die nicht in den Inhalten stehen.",
 ].join(" ");
 
+/** Marker, mit dem das Modell die Folgefragen vom Antworttext trennt. */
+export const FOLLOW_UP_MARKER = "[[folgefragen]]";
+
+/**
+ * Wird immer an die Anweisungen angehängt (auch bei MISTRAL_INSTRUCTIONS), damit der Chat
+ * nach jeder Antwort Folgefragen als Buttons anbieten kann.
+ */
+export const FOLLOW_UP_RULE = [
+  `Beende jede Antwort mit einer eigenen Zeile ${FOLLOW_UP_MARKER} und darunter zwei bis drei kurze Folgefragen,`,
+  "die der Nutzer als Nächstes stellen könnte, je eine Zeile beginnend mit „- “.",
+  "Die Folgefragen sind aus Sicht des Nutzers formuliert, höchstens 80 Zeichen lang",
+  "und lassen sich mit den Inhalten aus document_library beantworten.",
+].join(" ");
+
+export const FOLLOW_UP_LIMITS = Object.freeze({ max: 3, maxChars: 120 });
+
+/**
+ * Trennt die Folgefragen vom Antworttext. Erkannt werden der Marker [[folgefragen]] und
+ * zur Sicherheit auch eine Zeile „Folgefragen:“ (fett oder als Überschrift).
+ * Folgefragen werden als reiner Text zurückgegeben (Markdown entfernt, gekürzt, ohne Duplikate).
+ * @param {string} text
+ * @returns {{ answer: string, followUps: string[] }}
+ */
+export function splitFollowUps(text) {
+  const lines = text.split(/\r?\n/);
+  const isMarker = (/** @type {string} */ l) =>
+    /^\s*(?:\[\[\s*folgefragen\s*\]\]|[#*_\s]*(?:mögliche\s+)?folgefragen\s*:?[*_\s]*)\s*$/i.test(l);
+  let at = -1;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (isMarker(lines[i] ?? "")) {
+      at = i;
+      break;
+    }
+  }
+  if (at < 0) return { answer: text.trim(), followUps: [] };
+  /** @type {string[]} */
+  const followUps = [];
+  for (const line of lines.slice(at + 1)) {
+    const m = /^\s*(?:[-*•]|\d+[.)])\s+(.+)$/.exec(line);
+    if (!m) continue;
+    const q = (m[1] ?? "")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/[*_`#>]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, FOLLOW_UP_LIMITS.maxChars);
+    if (q && !followUps.includes(q)) followUps.push(q);
+    if (followUps.length >= FOLLOW_UP_LIMITS.max) break;
+  }
+  return { answer: lines.slice(0, at).join("\n").trim(), followUps };
+}
+
 /**
  * Bereinigt einen Wert aus env_file oder Secret-Datei: Leerzeichen, Zeilenumbrüche (auch \r aus
  * Windows-Dateien) und umschließende Anführungszeichen entfernen.
@@ -84,7 +136,7 @@ export function conversationBody(cfg, messages) {
   if (cfg.agentId) return { agent_id: cfg.agentId, ...base };
   return {
     model: cfg.model,
-    instructions: cfg.instructions,
+    instructions: `${cfg.instructions}\n\n${FOLLOW_UP_RULE}`,
     tools: [{ type: "document_library", library_ids: cfg.libraryIds }],
     completion_args: { temperature: cfg.temperature },
     ...base,
@@ -284,8 +336,10 @@ export function createChatHandler(cfg, deps) {
     if (!limiter.allow(req.client)) return { status: 429, body: { error: "Zu viele Anfragen" } };
     try {
       const { text, refs } = await askAgent(cfg, v.messages, deps.fetch);
-      if (!text) return { status: 502, body: { error: "Leere Antwort" } };
-      return { status: 200, body: { answer: text, sources: mapSources(refs, cfg.siteOrigin, await siteIndex()) } };
+      const { answer, followUps } = splitFollowUps(text);
+      if (!answer) return { status: 502, body: { error: "Leere Antwort" } };
+      const sources = mapSources(refs, cfg.siteOrigin, await siteIndex());
+      return { status: 200, body: { answer, sources, followUps } };
     } catch (e) {
       // Fragen werden nicht protokolliert, nur der Fehler
       log(`Mistral-Fehler: ${e instanceof Error ? e.message : String(e)}`);
