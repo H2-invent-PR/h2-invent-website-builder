@@ -41,7 +41,8 @@ services:
     environment:
       OAUTH2_PROXY_CLIENT_ID: h2-invent-website
       OAUTH2_PROXY_CLIENT_SECRET: nur-lokal-entwicklung
-      OAUTH2_PROXY_COOKIE_SECRET: lokal-entwicklung-32-zeichen-xyz
+      # Testwert nur für die lokale Umgebung (32 Zeichen, absichtlich ohne Zufall)
+      OAUTH2_PROXY_COOKIE_SECRET: lokallokallokallokallokallokal32
       OAUTH2_PROXY_REDIRECT_URL: http://localhost:8080/oauth2/callback
       OAUTH2_PROXY_COOKIE_SECURE: "false"
       # Ohne Discovery: Browser-Adressen über localhost, Server-zu-Server über keycloak:8180
