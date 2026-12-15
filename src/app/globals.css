@@ -116,6 +116,23 @@
     background: var(--ink);
     color: var(--paper);
   }
+  /* Wechselnder Anleitungs-Button (src/components/GuideLink.tsx): alle Titel im selben Feld,
+     der Button behält die Größe des längsten Titels. */
+  .guide-rot {
+    display: grid;
+    align-items: center;
+    text-align: center;
+  }
+  .guide-rot > span {
+    grid-area: 1 / 1;
+    transition:
+      opacity 400ms var(--ease),
+      visibility 400ms;
+  }
+  .guide-rot > span[aria-hidden="true"] {
+    opacity: 0;
+    visibility: hidden;
+  }
 
   /* Navigation */
   .nl {

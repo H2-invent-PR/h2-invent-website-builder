@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { SolutionPage } from "@/components/SolutionPage";
 import { assetImage, pageMetadata } from "@/lib/seo";
 import { SOLUTIONS, solution, solutionPath } from "@/lib/solutions";
+import { getAll } from "@/lib/content";
+import { guidesFor } from "@/lib/guides";
 
 export const dynamicParams = false;
 
@@ -24,5 +26,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const s = solution((await params).slug);
   if (!s) notFound();
-  return <SolutionPage s={s} />;
+  const guides = guidesFor(await getAll(), s.guideTags);
+  return <SolutionPage s={s} guides={guides} />;
 }

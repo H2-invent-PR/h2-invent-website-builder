@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { GuideLink } from "@/components/GuideLink";
+import type { Guide } from "@/lib/guides";
 import { Img, Logo } from "@/components/Img";
 import { Arrow } from "@/components/Icons";
 import { SectionHead } from "@/components/Section";
@@ -25,7 +27,7 @@ function Cta({ href, label, primary }: { href: string; label: string; primary: b
 }
 
 /** Gestaltete Seite für ein Produkt oder eine Dienstleistung, aufgebaut wie /loesungen/meetling/. */
-export function SolutionPage({ s }: { s: Solution }) {
+export function SolutionPage({ s, guides = [] }: { s: Solution; guides?: Guide[] }) {
   const path = solutionPath(s.slug);
   const version = s.version ? productVersions()[s.version.key] : undefined;
   const facts: [string, string][] = s.facts.map(([k, v]) =>
@@ -103,6 +105,7 @@ export function SolutionPage({ s }: { s: Solution }) {
                 {s.ctas.map((c, i) => (
                   <Cta key={c.href} {...c} primary={i === 0} />
                 ))}
+                {guides.length > 0 && <GuideLink guides={guides} className="btn btn-line" />}
               </div>
             </div>
           </div>

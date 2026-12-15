@@ -14,6 +14,11 @@ export type Solution = {
   heroTitle: string;
   lead: string;
   ctas: { label: string; href: string }[];
+  /**
+   * Schlagworte (Frontmatter `tags` im Content-Repo): Passende Anleitungen (Tutorials, sonst Blog)
+   * erscheinen im Hero als wechselnder Link „Anleitung: …“. Ohne Treffer kein Link.
+   */
+  guideTags?: string[];
   image: { name: string; alt: string };
   facts: [string, string][];
   featuresTitle: string;
@@ -196,7 +201,8 @@ export const SOLUTIONS: Solution[] = [
     logo: { name: "matrix-element", alt: "Matrix und Element", height: 44 },
     heroTitle: "Interne Kommunikation, die Ihnen gehört",
     lead: "Der Element Messenger chattet Ende-zu-Ende-verschlüsselt über Ihren eigenen Matrix-Server. Sie behalten die Datenhoheit und erfüllen die DSGVO.",
-    ctas: [KONTAKT, { label: "Anleitungen zu Element", href: "/tutorials/" }],
+    ctas: [KONTAKT],
+    guideTags: ["matrix", "element"],
     image: { name: "team", alt: "Zwei Kollegen arbeiten im Büro an Laptops" },
     facts: [
       ["Protokoll", "Matrix, offener Standard"],
@@ -253,6 +259,7 @@ export const SOLUTIONS: Solution[] = [
     heroTitle: "Zusammenarbeiten, ohne Daten abzugeben",
     lead: "Nextcloud ist mehr als ein Dateispeicher: eine Suite für Zusammenarbeit im eigenen Rechenzentrum oder in Ihrer Cloud, ohne US-Hyperscaler.",
     ctas: [KONTAKT],
+    guideTags: ["nextcloud"],
     image: { name: "workshop", alt: "Team arbeitet gemeinsam an Laptops und Notizzetteln" },
     facts: [
       ["Betrieb", "Rechenzentrum oder eigene Cloud"],
@@ -293,7 +300,8 @@ export const SOLUTIONS: Solution[] = [
     logo: { name: "keycloak", alt: "Keycloak", height: 32 },
     heroTitle: "Eine Anmeldung für alle Anwendungen",
     lead: "Digitale Souveränität beginnt beim Zugang. Keycloak verwaltet Identitäten und Rechte zentral auf Ihrer eigenen Instanz, über OpenID Connect und SAML.",
-    ctas: [KONTAKT, { label: "Anleitung: FOS-User zu Keycloak", href: "/blog/migrate-fos-user-to-keycloak-sso/" }],
+    ctas: [KONTAKT],
+    guideTags: ["keycloak", "sso"],
     image: { name: "racks", alt: "Serverschränke mit Netzwerkkabeln in einem Rechenzentrum" },
     facts: [
       ["Standards", "OpenID Connect, SAML"],
