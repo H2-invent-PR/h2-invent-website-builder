@@ -6,7 +6,6 @@ import { SectionHead } from "@/components/Section";
 import { formatVersion, productVersions } from "@/lib/versions";
 import { FaqLink } from "@/components/FaqLink";
 import { MeetlingTrial } from "@/components/MeetlingTrial";
-import { MeetlingSuiteDiagram } from "@/components/MeetlingSuiteDiagram";
 import { JsonLd } from "@/components/JsonLd";
 import { abs, assetImage, breadcrumbNode, graph, ID, imageObject, pageMetadata, webPageNode } from "@/lib/seo";
 
@@ -17,23 +16,6 @@ const DESCRIPTION =
 const IMAGE = assetImage("videocall", "Laptop mit laufender Meetling-Konferenz");
 
 export const metadata: Metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: PATH, image: IMAGE });
-
-const FEATURES = [
-  ["Ende-zu-Ende-Verschlüsselung", "Gespräche bleiben vertraulich, auch gegenüber dem Betreiber."],
-  [
-    "Hot Standby",
-    "Mehrere Geräte einer Person treten als ein Teilnehmer bei. Fällt ein Gerät aus, geht es nahtlos auf dem anderen weiter. Seit 1.7.",
-  ],
-  ["Ad-hoc-Konferenzen", "Spontane Konferenzen per Schnellwahl, mit dem Chrome-Plugin und der Browser-App. Seit 1.7."],
-  ["Outlook-Plugin", "Meetling ist über das Plugin direkt im Kalender von Outlook Classic integriert. Seit 1.6."],
-  [
-    "Telefoneinwahl",
-    "Auch die hochsichere Videokonferenz ist per Telefon erreichbar, mit Raum-PIN, persönlicher PIN und vorgeschalteter Lobby. Seit 1.6.",
-  ],
-  ["Transkription", "Mitschriften mit Whisper und Mistral. Seit 1.5."],
-  ["Secure-Document-Share", "Dokumente während der Konferenz sicher teilen. Seit 1.4."],
-  ["Anmeldung über Keycloak", "Mitarbeitende melden sich mit dem bestehenden Konto an."],
-] as const;
 
 const TRIAL_STEPS = [
   [
@@ -96,6 +78,40 @@ const SUITE_GROUPS = [
   { title: "Chat, Dateien, Telefonie und E-Mail", items: SUITE.slice(4) },
 ];
 
+/** Nutzen der Suite aus Sicht von Geschäftsführung, Finanzen und Informationssicherheit */
+const ROLES: { role: string; title: string; points: [string, string][] }[] = [
+  {
+    role: "Geschäftsführung · CEO",
+    title: "Souverän und handlungsfähig",
+    points: [
+      ["Digitale Souveränität", "Keine Abhängigkeit von einem einzelnen Hersteller oder einer US-Cloud."],
+      ["Eine Plattform", "Konferenz, Chat, Dateien, Telefonie und E-Mail aus einer Hand statt vieler Einzellösungen."],
+      ["Handlungsfähig in jeder Lage", "Betrieb On-Premise und air-gapped möglich, auch ohne Verbindung ins Internet."],
+      ["Schnell akzeptiert", "Im Browser ohne Installation, mit Outlook-Plugin und Telefoneinwahl."],
+    ],
+  },
+  {
+    role: "Finanzen · CFO",
+    title: "Planbar und ohne Herstellerbindung",
+    points: [
+      ["Open Source", "Offene Lizenzen statt Bindung an einen einzelnen Hersteller."],
+      ["Modular", "Optionale Bausteine wie Telefoneinwahl, Transkription und E-Mail nur, wenn Sie sie brauchen."],
+      ["Weniger Einzelverträge", "Eine Suite bündelt Kommunikation, die sonst über mehrere Anbieter läuft."],
+      ["Betrieb nach Wahl", "Als SaaS aus der H2 invent Cloud, bei VS-Cloud-Partnern oder im eigenen Rechenzentrum."],
+    ],
+  },
+  {
+    role: "Informationssicherheit · CISO",
+    title: "Kontrolle über Daten und Betrieb",
+    points: [
+      ["Daten bleiben bei Ihnen", "Betrieb in deutschen Rechenzentren, On-Premise oder air-gapped."],
+      ["Gehärtete Plattform", "Hardened Kubernetes, gehärtet nach Empfehlungen des BSI."],
+      ["Verschlüsselt", "Ende-zu-Ende-Verschlüsselung für Konferenzen und Chat."],
+      ["Prüfbar", "Offener Quellcode, zentrale Anmeldung über Keycloak mit Ihren bestehenden Konten."],
+    ],
+  },
+];
+
 const PLATFORM = [
   ["Hochsichere deutsche Cloud", "Betrieb bei unseren Partnern für VS-Clouds in deutschen Rechenzentren."],
   ["On-Premise", "In Ihrem eigenen Rechenzentrum, auf Wunsch air-gapped ohne Verbindung ins Internet."],
@@ -133,7 +149,6 @@ export default function Page() {
       image: imageObject(IMAGE),
       featureList: [
         ...SUITE.map((m) => `${m.name}${m.base ? ` (${m.base})` : ""}${m.optional ? " (optional)" : ""}: ${m.text}`),
-        ...FEATURES.map(([t, d]) => `${t}: ${d}`),
       ],
       publisher: { "@id": ID.org },
       author: { "@id": ID.org },
@@ -159,17 +174,16 @@ export default function Page() {
                 Die Meetling Suite für den Hochsicherheitsbereich
               </h1>
               <p className="hx-2 mt-6 max-w-[540px] text-xl leading-relaxed text-ink-2">
-                Videokonferenz, Chat, Dateiaustausch, Telefonie und optional E-Mail aus Open-Source-Anwendungen.
-                Cloud-nativ auf Hardened Kubernetes, in einer hochsicheren deutschen Cloud, On-Premise oder in der H2
-                invent Cloud, auch air-gapped.
+                Eine Plattform für Videokonferenz, Chat, Dateiaustausch, Telefonie und optional E-Mail. Ihre Daten
+                bleiben in Deutschland oder in Ihrem Rechenzentrum, der Quellcode ist offen und prüfbar.
               </p>
               <div className="hx-3 mt-9 flex flex-wrap gap-3.5">
-                <a className="btn btn-red" href="#kostenlos-testen">
+                <Link className="btn btn-red" href="/kontakt/">
+                  Beratung vereinbaren
+                </Link>
+                <a className="btn btn-line" href="#kostenlos-testen">
                   Meetling testen
                 </a>
-                <Link className="btn btn-line" href="/#kontakt">
-                  Demo vereinbaren
-                </Link>
               </div>
             </div>
           </div>
@@ -201,6 +215,25 @@ export default function Page() {
             </div>
           ))}
         </dl>
+      </section>
+      <section className="wrap pt-24 lg:pt-28" aria-label="Nutzen für Ihre Entscheidung">
+        <SectionHead title="Worauf es bei Ihrer Entscheidung ankommt" />
+        <div className="mt-12 grid gap-1 lg:grid-cols-3">
+          {ROLES.map((r, i) => (
+            <div key={r.role} className={`tile rv d${i} flex flex-col px-8 pb-10 pt-9`}>
+              <p className="text-sm font-semibold uppercase tracking-wide text-signal">{r.role}</p>
+              <h3 className="mt-3 text-2xl font-bold leading-tight">{r.title}</h3>
+              <ul className="mt-6 grid gap-4">
+                {r.points.map(([t, d]) => (
+                  <li key={t} className="border-t border-rule pt-4">
+                    <p className="font-semibold">{t}</p>
+                    <p className="mt-1 text-[15px] leading-normal text-ink-2">{d}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       </section>
       <section className="wrap pt-24 lg:pt-28" aria-label="Bausteine der Suite">
         <SectionHead title="Die Bausteine der Suite" />
@@ -238,25 +271,20 @@ export default function Page() {
             </ul>
           </div>
         ))}
-      </section>
-      <section className="wrap pt-24 lg:pt-28" aria-label="Zusammenspiel der Anwendungen">
-        <SectionHead title="So arbeitet die Suite zusammen" />
-        <MeetlingSuiteDiagram />
-        <ol className="rv mt-10 grid gap-x-12 gap-y-4 text-[15px] leading-relaxed text-ink-2 md:grid-cols-2">
-          {[
-            "Teilnehmende planen und betreten Konferenzen über Meetling Admin, im Browser, in der App oder im Outlook-Plugin.",
-            "Meetling Admin fordert die Konferenz beim Meetling Provisioner an, der die Medienserver bereitstellt.",
-            "Audio und Video laufen direkt zwischen den Teilnehmenden und den Medienservern.",
-            "Wer per Telefon teilnimmt, kommt über Meetling Phone und die optionale Meetling Telefoneinwahl in die Konferenz.",
-            "Die optionale Meetling Transkription erstellt Mitschriften und gibt sie an Meetling Admin zurück.",
-            "Chat, Dateiaustausch und die optionale E-Mail laufen über eigene Anwendungen der Suite, mit einer Anmeldung über Keycloak.",
-          ].map((t, i) => (
-            <li key={i} className="flex gap-4">
-              <span className="nm font-display text-xl font-bold text-signal">{i + 1}</span>
-              <span>{t}</span>
-            </li>
-          ))}
-        </ol>
+        <Link
+          href="/loesungen/meetling/architektur/"
+          className="rv group mt-1 flex flex-wrap items-center justify-between gap-4 border border-rule px-7 py-6 hover:border-ink"
+        >
+          <span>
+            <span className="block font-display text-lg font-bold">Für Ihre IT: Architektur der Suite</span>
+            <span className="mt-1 block text-[15px] text-ink-2">
+              Zeichnung, wie die Anwendungen zusammenarbeiten, dazu alle Funktionen der Videokonferenz.
+            </span>
+          </span>
+          <span className="arr inline-flex items-center gap-2 font-display font-semibold">
+            Zur Architektur <Arrow />
+          </span>
+        </Link>
       </section>
       <section className="mt-24 bg-tint lg:mt-28" aria-label="Betrieb">
         <div className="wrap py-24">
@@ -282,47 +310,6 @@ export default function Page() {
           </Link>
         </div>
       </section>
-      <section className="wrap pt-24 lg:pt-28" aria-label="Funktionen">
-        <SectionHead title="Was die Videokonferenz kann" />
-        <div className="mt-12 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(([t, d], i) => (
-            <div key={t} className={`tile rv d${i % 3} px-7 pb-9 pt-8`}>
-              <div className="bar" />
-              <h3 className="mt-6 text-xl font-bold leading-tight">{t}</h3>
-              <p className="mt-2.5 text-[15px] leading-normal text-ink-2">{d}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-      <section className="mt-24 bg-tint lg:mt-28">
-        <div className="wrap grid items-center gap-12 py-24 lg:grid-cols-2 lg:gap-16">
-          <div className="rv">
-            <div className="bar" />
-            <h2 className="mt-6 text-[clamp(28px,3.4vw,44px)] font-bold leading-[1.12]">Neu in Version 1.7</h2>
-            <p className="mt-5 text-lg leading-relaxed text-ink-2">
-              Mit Hot Standby treten mehrere Geräte einer Person als ein Teilnehmer bei. Bricht ein Gerät ab, schwenkt
-              die Konferenz nahtlos auf das andere. Ad-hoc-Konferenzen starten Sie mit dem Chrome-Plugin und der
-              Browser-App per Schnellwahl.
-            </p>
-            <p className="mt-5 text-lg leading-relaxed text-ink-2">
-              Seit Version 1.6 ist Meetling über das Outlook-Plugin direkt im Kalender von Outlook Classic. Die
-              hochsichere Videokonferenz ist per Telefon erreichbar, mit Raum-PIN, persönlicher PIN und vorgeschalteter
-              Lobby.
-            </p>
-            <Link href="/blog/" className="arr ul mt-7 inline-flex items-center gap-2 font-display font-semibold">
-              Neuigkeiten im Blog <Arrow />
-            </Link>
-          </div>
-          <div className="rv d1 h-[260px] overflow-hidden sm:h-[420px]">
-            <Img
-              name="team"
-              alt="Entwickler arbeiten an Laptops im Büro"
-              sizes="(min-width: 1024px) 620px, 100vw"
-              className="size-full object-cover"
-            />
-          </div>
-        </div>
-      </section>
       <section id="kostenlos-testen" className="wrap scroll-mt-24 pt-24 lg:pt-28" aria-label="Kostenlos testen">
         <SectionHead title="Meetling kostenlos testen" />
         <div className="mt-12 grid gap-12 lg:grid-cols-2 lg:gap-16">
@@ -346,6 +333,23 @@ export default function Page() {
             </p>
             <MeetlingTrial />
           </div>
+        </div>
+      </section>
+      <section className="wrap pt-24 lg:pt-28" aria-label="Beratung">
+        <div className="rv grid items-center gap-8 bg-ink px-8 py-14 text-paper sm:px-12 lg:grid-cols-[1fr_auto]">
+          <div>
+            <div className="bar" />
+            <h2 className="mt-6 text-[clamp(26px,3vw,38px)] font-bold leading-[1.15]">
+              Wir prüfen Ihr Szenario gemeinsam
+            </h2>
+            <p className="mt-4 max-w-[640px] text-lg leading-relaxed text-ink-3">
+              Welche Bausteine Sie brauchen, wo die Suite laufen soll und welche Anforderungen Ihre
+              Informationssicherheit stellt: Das klären wir in einem Gespräch.
+            </p>
+          </div>
+          <Link className="btn btn-red justify-self-start" href="/kontakt/">
+            Beratung vereinbaren
+          </Link>
         </div>
       </section>
       <FaqLink product="Meetling" href="https://meetling.de/resources/faq" label="FAQ auf meetling.de" />

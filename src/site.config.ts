@@ -102,6 +102,7 @@ export const CODE_ROUTES = [
   "/",
   "/loesungen/",
   "/loesungen/meetling/",
+  "/loesungen/meetling/architektur/",
   "/loesungen/jitsi-admin/",
   "/loesungen/skib/",
   "/loesungen/element-messenger/",
