@@ -86,11 +86,12 @@ export function MeetlingSuiteDiagram() {
         >
           <title id="suite-title">So arbeiten die Anwendungen der Meetling Suite zusammen</title>
           <desc id="suite-desc">
-            Nutzerinnen und Nutzer greifen per Browser oder App auf Jitsi Admin, Meetling Chat und Meetling Data Share
-            zu, per Telefon auf Meetling Phone. Jitsi Admin fordert Konferenzen beim Livekit Provisioner an, der die
-            Livekit-Medienserver bereitstellt. Über die Telefonanlagen-Integration und Asterisk sind Telefonteilnehmende
-            eingebunden, die optionale Transkription liefert Mitschriften an Jitsi Admin. Alles läuft auf Hardened
-            Kubernetes in einer hochsicheren deutschen Cloud, On-Premise oder in der H2 invent Cloud, auch air-gapped.
+            Nutzerinnen und Nutzer greifen per Browser oder App auf Jitsi Admin, Meetling Chat, Meetling Data Share und
+            die optionale E-Mail zu, per Telefon auf Meetling Phone. Jitsi Admin fordert Konferenzen beim Livekit
+            Provisioner an, der die Livekit-Medienserver bereitstellt. Über die optionale Telefonanlagen-Integration und
+            Asterisk sind Telefonteilnehmende eingebunden, die optionale Transkription liefert Mitschriften an Jitsi
+            Admin. Alles läuft auf Hardened Kubernetes in einer hochsicheren deutschen Cloud, On-Premise oder in der H2
+            invent Cloud, auch air-gapped.
           </desc>
           <defs>
             <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
@@ -113,7 +114,7 @@ export function MeetlingSuiteDiagram() {
           </defs>
 
           {/* Zugänge */}
-          <Box x={40} y={20} w={640} h={64} title="Browser und App" sub="ohne Installation, auch Outlook-Plugin" />
+          <Box x={40} y={20} w={840} h={64} title="Browser und App" sub="ohne Installation, auch Outlook-Plugin" />
           <Box x={900} y={20} w={260} h={64} title="Telefon" sub="Festnetz, Mobilfunk, Telefonanlage" />
 
           {/* Anwendungen */}
@@ -124,6 +125,7 @@ export function MeetlingSuiteDiagram() {
           <Box x={60} y={166} w={230} title="Jitsi Admin" sub="Customized: Planung, Räume" accent />
           <Box x={330} y={166} w={170} title="Meetling Chat" sub="Matrix, Element" />
           <Box x={520} y={166} w={160} title="Data Share" sub="Nextcloud" />
+          <Box x={720} y={166} w={160} title="E-Mail" sub="sicher, eigene Server" dashed tag="OPTIONAL" />
           <Box x={920} y={166} w={220} title="Meetling Phone" sub="Asterisk" />
 
           {/* Medien und Dienste */}
@@ -132,7 +134,15 @@ export function MeetlingSuiteDiagram() {
           <rect x={306} y={324} width={288} height={96} fill="var(--paper)" stroke="var(--rule-2)" strokeWidth={1.5} />
           <Box x={300} y={330} w={288} title="Livekit-Medienserver" sub="Audio und Video der Konferenzen" />
           <Box x={640} y={330} w={240} title="Transkription" sub="Mitschriften" dashed tag="OPTIONAL" />
-          <Box x={920} y={330} w={220} title="Telefonie-Integration" sub="Livekit und Telefonanlage" />
+          <Box
+            x={920}
+            y={330}
+            w={220}
+            title="Telefonie-Integration"
+            sub="Livekit und Telefonanlage"
+            dashed
+            tag="OPTIONAL"
+          />
 
           {/* Verbindungen */}
           <path d="M175 84 V162" {...line} markerEnd="url(#arr)" />
@@ -141,6 +151,7 @@ export function MeetlingSuiteDiagram() {
           </Label>
           <path d="M415 84 V162" {...line} markerEnd="url(#arr)" />
           <path d="M600 84 V162" {...line} markerEnd="url(#arr)" />
+          <path d="M800 84 V162" {...line} markerEnd="url(#arr)" />
           <path d="M1030 84 V162" {...line} markerEnd="url(#arr)" />
           <Label x={1038} y={118}>
             Telefonnetz

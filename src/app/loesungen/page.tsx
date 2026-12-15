@@ -19,7 +19,7 @@ const PRODUCTS = [
     href: "/loesungen/meetling/",
     name: "Meetling Suite",
     logo: { name: "meetling", height: 30 },
-    text: "Videokonferenz, Chat, Dateiaustausch und Telefonie aus Open Source für den Hochsicherheitsbereich, cloud-nativ und auch air-gapped.",
+    text: "Videokonferenz, Chat, Dateiaustausch, Telefonie und E-Mail aus Open Source für den Hochsicherheitsbereich, cloud-nativ und auch air-gapped.",
   },
   ...SOLUTIONS.filter((s) => s.kind === "Produkt").map((s) => ({
     href: solutionPath(s.slug),

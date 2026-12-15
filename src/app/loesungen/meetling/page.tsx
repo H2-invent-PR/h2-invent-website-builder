@@ -13,7 +13,7 @@ import { abs, assetImage, breadcrumbNode, graph, ID, imageObject, pageMetadata, 
 const PATH = "/loesungen/meetling/";
 const TITLE = "Meetling Suite – sichere Kommunikation für den Hochsicherheitsbereich";
 const DESCRIPTION =
-  "Meetling Suite: Videokonferenz, Chat, Dateiaustausch und Telefonie aus Open Source, cloud-nativ auf Hardened Kubernetes, auch air-gapped und On-Premise.";
+  "Meetling Suite: Videokonferenz, Chat, Dateien, Telefonie und E-Mail aus Open Source, cloud-nativ auf Hardened Kubernetes, auch air-gapped und On-Premise.";
 const IMAGE = assetImage("videocall", "Laptop mit laufender Meetling-Konferenz");
 
 export const metadata: Metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: PATH, image: IMAGE });
@@ -49,7 +49,7 @@ const TRIAL_STEPS = [
 ] as const;
 
 /** Bausteine der Suite: [Name, Grundlage, Beschreibung, optional, Link] */
-const SUITE: { name: string; base: string; text: string; optional?: boolean; href?: string }[] = [
+const SUITE: { name: string; base?: string; text: string; optional?: boolean; href?: string }[] = [
   {
     name: "Jitsi Admin Customized",
     base: "Jitsi Admin",
@@ -65,6 +65,7 @@ const SUITE: { name: string; base: string; text: string; optional?: boolean; hre
     name: "Livekit Telefonanlagen-Integration",
     base: "Livekit, SIP",
     text: "Holt Telefonteilnehmende in die Konferenz, mit Raum-PIN, persönlicher PIN und vorgeschalteter Lobby.",
+    optional: true,
   },
   {
     name: "Jitsi Admin Transkription",
@@ -89,11 +90,16 @@ const SUITE: { name: string; base: string; text: string; optional?: boolean; hre
     base: "Asterisk",
     text: "Die Telefonanlage der Suite: verbindet Konferenzen mit dem Telefonnetz und bestehenden Telefonanlagen.",
   },
+  {
+    name: "E-Mail",
+    text: "Sichere E-Mail für Ihre Organisation, betrieben auf derselben Plattform wie die übrigen Anwendungen der Suite.",
+    optional: true,
+  },
 ];
 
 const SUITE_GROUPS = [
   { title: "Videokonferenz", items: SUITE.slice(0, 4) },
-  { title: "Chat, Dateien und Telefonie", items: SUITE.slice(4) },
+  { title: "Chat, Dateien, Telefonie und E-Mail", items: SUITE.slice(4) },
 ];
 
 const PLATFORM = [
@@ -131,7 +137,10 @@ export default function Page() {
       softwareVersion: version.version,
       inLanguage: "de-DE",
       image: imageObject(IMAGE),
-      featureList: [...SUITE.map((m) => `${m.name} (${m.base}): ${m.text}`), ...FEATURES.map(([t, d]) => `${t}: ${d}`)],
+      featureList: [
+        ...SUITE.map((m) => `${m.name}${m.base ? ` (${m.base})` : ""}${m.optional ? " (optional)" : ""}: ${m.text}`),
+        ...FEATURES.map(([t, d]) => `${t}: ${d}`),
+      ],
       publisher: { "@id": ID.org },
       author: { "@id": ID.org },
     },
@@ -156,9 +165,9 @@ export default function Page() {
                 Die Meetling Suite für den Hochsicherheitsbereich
               </h1>
               <p className="hx-2 mt-6 max-w-[540px] text-xl leading-relaxed text-ink-2">
-                Videokonferenz, Chat, Dateiaustausch und Telefonie aus Open-Source-Anwendungen. Cloud-nativ auf Hardened
-                Kubernetes, in einer hochsicheren deutschen Cloud, On-Premise oder in der H2 invent Cloud, auch
-                air-gapped.
+                Videokonferenz, Chat, Dateiaustausch, Telefonie und optional E-Mail aus Open-Source-Anwendungen.
+                Cloud-nativ auf Hardened Kubernetes, in einer hochsicheren deutschen Cloud, On-Premise oder in der H2
+                invent Cloud, auch air-gapped.
               </p>
               <div className="hx-3 mt-9 flex flex-wrap gap-3.5">
                 <a className="btn btn-red" href="#kostenlos-testen">
@@ -220,7 +229,7 @@ export default function Page() {
                   )}
                   <div className="bar" />
                   <h4 className="mt-6 text-xl font-bold leading-tight">{m.name}</h4>
-                  <p className="mt-1 text-sm font-semibold text-ink-2">basiert auf {m.base}</p>
+                  {m.base && <p className="mt-1 text-sm font-semibold text-ink-2">basiert auf {m.base}</p>}
                   <p className="mt-3 flex-1 text-[15px] leading-normal text-ink-2">{m.text}</p>
                   {m.href && (
                     <Link
@@ -244,9 +253,9 @@ export default function Page() {
             "Teilnehmende planen und betreten Konferenzen über Jitsi Admin, im Browser, in der App oder im Outlook-Plugin.",
             "Jitsi Admin fordert die Konferenz beim Livekit Provisioner an, der die Medienserver bereitstellt.",
             "Audio und Video laufen direkt zwischen den Teilnehmenden und den Livekit-Medienservern.",
-            "Wer per Telefon teilnimmt, kommt über Meetling Phone (Asterisk) und die Telefonanlagen-Integration in die Konferenz.",
+            "Wer per Telefon teilnimmt, kommt über Meetling Phone (Asterisk) und die optionale Telefonanlagen-Integration in die Konferenz.",
             "Die optionale Transkription erstellt Mitschriften und gibt sie an Jitsi Admin zurück.",
-            "Chat und Dateiaustausch laufen über Meetling Chat und Meetling Data Share, mit einer Anmeldung über Keycloak.",
+            "Chat, Dateiaustausch und die optionale E-Mail laufen über eigene Anwendungen der Suite, mit einer Anmeldung über Keycloak.",
           ].map((t, i) => (
             <li key={i} className="flex gap-4">
               <span className="nm font-display text-xl font-bold text-signal">{i + 1}</span>
