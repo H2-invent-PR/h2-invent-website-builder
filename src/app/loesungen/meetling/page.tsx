@@ -221,8 +221,8 @@ export default function Page() {
         <div className="mt-12 grid gap-1 lg:grid-cols-3">
           {ROLES.map((r, i) => (
             <div key={r.role} className={`tile rv d${i} flex flex-col px-8 pb-10 pt-9`}>
-              <p className="text-sm font-semibold uppercase tracking-wide text-signal">{r.role}</p>
-              <h3 className="mt-3 text-2xl font-bold leading-tight">{r.title}</h3>
+              <div className="bar" />
+              <h3 className="mt-6 text-2xl font-bold leading-tight">{r.title}</h3>
               <ul className="mt-6 grid gap-4">
                 {r.points.map(([t, d]) => (
                   <li key={t} className="border-t border-rule pt-4">
