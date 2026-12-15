@@ -1,0 +1,3 @@
+# Testwert der lokalen Entwicklungsumgebung (deploy/dev), kein echtes Secret.
+# Commit f797bc3 liegt bereits in main; der Wert ist seit fix/gitleaks-dev-secret ersetzt.
+f797bc330ae5c77a4ef708680eb31be8364d0bbc:deploy/dev/docker-compose.yml:generic-api-key:44
