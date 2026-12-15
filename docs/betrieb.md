@@ -71,6 +71,12 @@ fragt Mistral AI über die Conversations-API (`POST /v1/conversations`, immer mi
   der Agents-API v1 mehr anlegt („Creating agents is not available for this organization“).
 - **Mit Agent:** `MISTRAL_AGENT_ID` setzen (bestehender Agent, `ag_…`). Dann gelten Modell und Anweisungen des Agenten.
 
+**Folgefragen:** Ohne Agent hängt der Proxy an die Anweisungen immer die Regel `FOLLOW_UP_RULE` aus
+`chat-proxy/src/handler.mjs` an. Das Modell schließt jede Antwort mit einer Zeile `[[folgefragen]]` und zwei bis drei
+Fragen ab. Der Proxy trennt sie ab (`splitFollowUps`) und liefert sie als `followUps` (höchstens drei, reiner Text). Der
+Chat zeigt sie als Buttons wie die Startvorschläge. Mit Agent muss diese Regel in den Anweisungen des Agenten stehen,
+sonst erscheinen keine Folgefragen.
+
 ```
 Browser ──POST /api/chat──▶ nginx (Port 8080) ──▶ chat-proxy (Port 8081) ──▶ api.mistral.ai
 ```

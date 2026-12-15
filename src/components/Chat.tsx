@@ -6,8 +6,24 @@ import { setConsent, useConsent } from "./Consent";
 import { SITE } from "@/site.config";
 import { parseChatMarkdown, type Inline } from "@/lib/chat-markdown";
 
-type Msg = { role: "user" | "assistant"; text: string; sources?: { title: string; href: string }[] };
-const SUGGESTIONS = ["Was ist Hardened Kubernetes?", "Kann ich Meetling selbst betreiben?", "Wie funktioniert SKiB?"];
+type Msg = {
+  role: "user" | "assistant";
+  text: string;
+  sources?: { title: string; href: string }[];
+  /** Folgefragen, die der Assistent vorschlägt (werden als Buttons angezeigt) */
+  followUps?: string[];
+};
+/** Startvorschläge, solange noch keine Frage gestellt wurde */
+export const SUGGESTIONS = [
+  "Wie funktioniert Meetling?",
+  "Was ist der Unterschied zwischen Meetling und Jitsi Admin?",
+  "Wie kann ich Meetling testen?",
+  "Wie funktioniert die Transkription in Meetling?",
+  "Ist Meetling Open Source?",
+  "Was ist die Meetling Suite?",
+  "Was ist Matrix und Element?",
+  "Was ist Asterisk?",
+];
 
 async function ask(history: Msg[]): Promise<Msg> {
   const res = await fetch(SITE.chatEndpoint, {
@@ -16,9 +32,24 @@ async function ask(history: Msg[]): Promise<Msg> {
     body: JSON.stringify({ messages: history.slice(-8).map(({ role, text }) => ({ role, content: text })) }),
   });
   if (!res.ok) throw new Error(String(res.status));
-  const data = (await res.json()) as { answer?: string; sources?: { title: string; href: string }[] };
+  const data = (await res.json()) as {
+    answer?: string;
+    sources?: { title: string; href: string }[];
+    followUps?: unknown;
+  };
   if (!data.answer) throw new Error("leer");
-  return { role: "assistant", text: data.answer, sources: data.sources?.filter((s) => s.href.startsWith("/")) };
+  const followUps = Array.isArray(data.followUps)
+    ? data.followUps
+        .filter((f): f is string => typeof f === "string" && f.trim() !== "")
+        .map((f) => f.trim().slice(0, 120))
+        .slice(0, 3)
+    : [];
+  return {
+    role: "assistant",
+    text: data.answer,
+    sources: data.sources?.filter((s) => s.href.startsWith("/")),
+    followUps,
+  };
 }
 
 /** Chat-Inhalt: ohne Einwilligung nur Hinweis, mit Einwilligung Verlauf und Eingabe. */
@@ -103,6 +134,10 @@ export function ChatPanel({ className = "" }: { className?: string }) {
     setBusy(false);
   };
 
+  // Zu Beginn die Startvorschläge, danach die Folgefragen der letzten Antwort
+  const last = msgs.at(-1);
+  const buttons = msgs.length === 1 ? SUGGESTIONS : last?.role === "assistant" ? (last.followUps ?? []) : [];
+
   return (
     <>
       <div
@@ -145,20 +180,7 @@ export function ChatPanel({ className = "" }: { className?: string }) {
             </span>
           </div>
         )}
-        {msgs.length === 1 && (
-          <div className="flex flex-wrap gap-2">
-            {SUGGESTIONS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => send(s)}
-                className="border border-rule-2 bg-paper px-3 py-2 text-[13px] hover:border-ink"
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        )}
+        {!busy && <QuestionButtons questions={buttons} onAsk={send} />}
       </div>
       <form
         className="flex gap-2 border-t border-rule p-3"
@@ -185,6 +207,25 @@ export function ChatPanel({ className = "" }: { className?: string }) {
         KI-generierte Antworten (Mistral AI) können Fehler enthalten. Bitte keine personenbezogenen Daten eingeben.
       </p>
     </>
+  );
+}
+
+/** Vorschläge und Folgefragen als Buttons; ein Klick stellt die Frage. */
+function QuestionButtons({ questions, onAsk }: { questions: readonly string[]; onAsk: (q: string) => void }) {
+  if (!questions.length) return null;
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Vorschläge für Ihre nächste Frage">
+      {questions.map((q) => (
+        <button
+          key={q}
+          type="button"
+          onClick={() => onAsk(q)}
+          className="border border-rule-2 bg-paper px-3 py-2 text-left text-[13px] hover:border-ink"
+        >
+          {q}
+        </button>
+      ))}
+    </div>
   );
 }
 
