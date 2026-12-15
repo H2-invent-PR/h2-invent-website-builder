@@ -17,9 +17,9 @@ export const metadata: Metadata = pageMetadata({ title: TITLE, description: DESC
 const PRODUCTS = [
   {
     href: "/loesungen/meetling/",
-    name: "Meetling",
+    name: "Meetling Suite",
     logo: { name: "meetling", height: 30 },
-    text: "Datenschutzkonforme, quelloffene Videokonferenz aus Deutschland, im Browser und ohne Installation.",
+    text: "Videokonferenz, Chat, Dateiaustausch, Telefonie und E-Mail aus Open Source für den Hochsicherheitsbereich, cloud-nativ und auch air-gapped.",
   },
   ...SOLUTIONS.filter((s) => s.kind === "Produkt").map((s) => ({
     href: solutionPath(s.slug),

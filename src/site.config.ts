@@ -51,10 +51,10 @@ export const SITE = {
 export const PRODUCTS = [
   {
     slug: "meetling",
-    name: "Meetling",
+    name: "Meetling Suite",
     logo: "logo:meetling",
     href: "/loesungen/meetling/",
-    teaser: "Vertrauliche Videokonferenzen",
+    teaser: "Videokonferenz, Chat, Dateien, Telefonie",
   },
   {
     slug: "jitsi-admin",
