@@ -5,6 +5,7 @@ import { Arrow } from "@/components/Icons";
 import { SectionHead } from "@/components/Section";
 import { formatVersion, productVersions } from "@/lib/versions";
 import { FaqLink } from "@/components/FaqLink";
+import { MeetlingTrial } from "@/components/MeetlingTrial";
 import { JsonLd } from "@/components/JsonLd";
 import { abs, assetImage, breadcrumbNode, graph, ID, imageObject, pageMetadata, webPageNode } from "@/lib/seo";
 
@@ -32,6 +33,19 @@ const FEATURES = [
   ["Secure-Document-Share", "Dokumente während der Konferenz sicher teilen. Seit 1.4."],
   ["Livekit", "Medienserver für große Runden und stabile Verbindungen."],
   ["Anmeldung über Keycloak", "Mitarbeitende melden sich mit dem bestehenden Konto an."],
+] as const;
+
+const TRIAL_STEPS = [
+  [
+    "Konferenzname wählen",
+    "Hängen Sie einen frei gewählten Namen an https://app.meetling.de/m/ an, zum Beispiel https://app.meetling.de/m/projekt-start.",
+  ],
+  ["Konferenz öffnen", "Öffnen Sie den Link im Browser. Die Konferenz entsteht beim ersten Beitritt."],
+  [
+    "Name und Organisation angeben",
+    "Beim Beitreten fragt Meetling nach Ihrem Namen und optional nach Ihrer Organisation, damit alle wissen, wer dabei ist.",
+  ],
+  ["Link teilen", "Andere Teilnehmende brauchen nur denselben Link, um beizutreten."],
 ] as const;
 
 export default function Page() {
@@ -91,7 +105,7 @@ export default function Page() {
                 quelloffen und datenschutzkonform.
               </p>
               <div className="hx-3 mt-9 flex flex-wrap gap-3.5">
-                <a className="btn btn-red" href="https://meetling.de/">
+                <a className="btn btn-red" href="#kostenlos-testen">
                   Meetling testen
                 </a>
                 <Link className="btn btn-line" href="/#kontakt">
@@ -167,6 +181,31 @@ export default function Page() {
               sizes="(min-width: 1024px) 620px, 100vw"
               className="size-full object-cover"
             />
+          </div>
+        </div>
+      </section>
+      <section id="kostenlos-testen" className="wrap scroll-mt-24 pt-24 lg:pt-28" aria-label="Kostenlos testen">
+        <SectionHead title="Meetling kostenlos testen" />
+        <div className="mt-12 grid gap-12 lg:grid-cols-2 lg:gap-16">
+          <ol className="rv grid gap-1">
+            {TRIAL_STEPS.map(([t, d], i) => (
+              <li key={t} className="tile flex gap-6 px-7 py-7">
+                <span className="nm font-display text-3xl font-bold text-signal">{i + 1}</span>
+                <div>
+                  <h3 className="text-xl font-bold leading-tight">{t}</h3>
+                  <p className="mt-2 text-[15px] leading-normal text-ink-2">{d}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div className="rv d1 bg-tint px-9 py-10">
+            <div className="bar" />
+            <h3 className="mt-6 text-2xl font-bold leading-tight">Ihren Link erstellen</h3>
+            <p className="mt-3 text-lg leading-relaxed text-ink-2">
+              Ohne Anmeldung und ohne Installation. Wählen Sie einen Namen, öffnen Sie die Konferenz und schicken Sie
+              den Link an alle, die dabei sein sollen.
+            </p>
+            <MeetlingTrial />
           </div>
         </div>
       </section>
