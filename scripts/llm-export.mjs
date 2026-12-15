@@ -130,10 +130,15 @@ export function htmlToMarkdown(html, { siteUrl, href }) {
       .replace(/&#x27;|&#39;/g, "'")
       .replace(/&lt;/g, "<")
       .replace(/&gt;/g, ">");
-  const body = turndown(siteUrl)
+  // Hintergrund nur für Sprachmodelle (<template data-llm-context>), auf der Seite unsichtbar
+  const context = [...main.matchAll(/<template data-llm-context[^>]*>([\s\S]*?)<\/template>/g)]
+    .map((m) => m[1])
+    .join("");
+  let body = turndown(siteUrl)
     .turndown(main)
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+  if (context) body += `\n\n## Hintergrund\n\n${turndown(siteUrl).turndown(context).trim()}`;
   return `${header({ title: decode(title), description: decode(description), url: `${siteUrl}${href}` })}\n\n${body}\n`;
 }
 

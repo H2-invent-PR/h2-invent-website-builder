@@ -227,6 +227,17 @@ export function SolutionPage({ s }: { s: Solution }) {
           </div>
         </div>
       </section>
+      {s.llmContext && (
+        // Nur für den LLM-Export (scripts/llm-export.mjs), wird nicht angezeigt
+        <template
+          data-llm-context=""
+          dangerouslySetInnerHTML={{ __html: s.llmContext.map((t) => `<p>${escapeHtml(t)}</p>`).join("") }}
+        />
+      )}
     </>
   );
+}
+
+function escapeHtml(t: string): string {
+  return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }

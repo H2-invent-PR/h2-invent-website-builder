@@ -236,4 +236,13 @@ describe("exportForLlms und findBrokenLinks", () => {
     const broken = await findBrokenLinks(out, "https://beispiel.test");
     expect(broken).toEqual(["index.html: Link auf /fehlt/ führt ins Leere"]);
   });
+
+  it("übernimmt den Hintergrund aus <template data-llm-context> nur ins Markdown", () => {
+    const html = `<title>T</title><meta name="description" content="D"/><main><h1>Seite</h1><p>Sichtbar.</p>
+      <template data-llm-context=""><p>Nur für Sprachmodelle &amp; Export.</p><p>Zweiter Absatz.</p></template></main>`;
+    const md = htmlToMarkdown(html, { siteUrl: "https://beispiel.test", href: "/s/" });
+    expect(md).toContain("Sichtbar.");
+    expect(md).toMatch(/## Hintergrund\n\nNur für Sprachmodelle & Export\.\n\nZweiter Absatz\.\n$/);
+    expect(md.match(/Nur für Sprachmodelle/g)).toHaveLength(1);
+  });
 });

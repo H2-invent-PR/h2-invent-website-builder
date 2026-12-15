@@ -35,6 +35,11 @@ export type Solution = {
   /** Typ für strukturierte Daten */
   schema: "SoftwareApplication" | "Service";
   sameAs?: string[];
+  /**
+   * Hintergrund nur für Sprachmodelle: steht in index.md und llms-full.txt (Abschnitt „Hintergrund“),
+   * wird auf der Seite nicht angezeigt (<template data-llm-context>).
+   */
+  llmContext?: string[];
 };
 
 const KONTAKT = { label: "Beratung anfragen", href: "/kontakt/" };
@@ -44,12 +49,12 @@ export const SOLUTIONS: Solution[] = [
     slug: "jitsi-admin",
     kind: "Produkt",
     name: "Jitsi Admin",
-    title: "Jitsi Admin – Jitsi-Meet-Konferenzen planen und verwalten",
+    title: "Jitsi Admin – Videokonferenzen auf Livekit planen und verwalten",
     description:
-      "Jitsi Admin plant und verwaltet Jitsi-Meet-Konferenzen: Terminplaner, Terminumfragen, Telefoneinwahl, Webinare. Open Source, als SaaS oder auf Ihrem Server.",
+      "Jitsi Admin plant Videokonferenzen auf Livekit mit über 500 Teilnehmenden: Terminplaner, Umfragen, Telefoneinwahl. Open Source, als SaaS oder auf Ihrem Server.",
     logo: { name: "jitsi-admin", alt: "Jitsi Admin", height: 40 },
-    heroTitle: "Jitsi-Meet-Konferenzen einfach planen und verwalten",
-    lead: "Jitsi Admin macht aus Jitsi Meet eine komfortable Konferenzlösung: planen, einladen, starten. Quelloffen und ohne Bindung an eine Lizenz.",
+    heroTitle: "Videokonferenzen einfach planen und verwalten",
+    lead: "Jitsi Admin plant, lädt ein und startet Konferenzen auf Livekit: schnell, stabil und mit über 500 Teilnehmenden pro Konferenz. Quelloffen und ohne Bindung an eine Lizenz.",
     ctas: [
       { label: "Jitsi Admin ansehen", href: "https://jitsi-admin.de/" },
       { label: "Quellcode auf GitHub", href: "https://github.com/h2-invent/jitsi-admin" },
@@ -57,12 +62,13 @@ export const SOLUTIONS: Solution[] = [
     image: { name: "workshop", alt: "Team bespricht Notizzettel an einer Wand" },
     facts: [
       ["Lizenz", "Open Source"],
+      ["Medienserver", "Livekit"],
+      ["Teilnehmende je Konferenz", "über 500"],
       ["Betrieb", "SaaS, eigener Server oder selbst"],
-      ["Medienserver", "Jitsi Meet und Livekit"],
-      ["Installation", "Docker oder GitHub"],
     ],
     featuresTitle: "Was Jitsi Admin kann",
     features: [
+      ["Livekit als Medienserver", "Bessere Leistung als mit Jitsi Meet und über 500 Teilnehmende pro Konferenz."],
       ["Terminplaner", "Konferenzen mit einem Klick planen und Teilnehmende einladen."],
       ["Terminumfrage", "Den passenden Termin direkt im selben Werkzeug abstimmen."],
       ["Telefoneinwahl", "Teilnehmende ohne Internet wählen sich per Telefon ein."],
@@ -74,7 +80,7 @@ export const SOLUTIONS: Solution[] = [
       title: "In drei Schritten zum Videotalk",
       text: [
         "Videotalk planen, Teilnehmende einladen, Videotalk starten. Jitsi Admin führt durch diese drei Schritte, ganz ohne E-Mail-Pingpong.",
-        "Seit Version 1.0 unterstützt Jitsi Admin neben Jitsi Meet auch Livekit für bessere Video- und Tonqualität bei geringer Verzögerung.",
+        "Jitsi Admin setzt nicht mehr auf Jitsi Meet, sondern auf Livekit: bessere Video- und Tonqualität, geringe Verzögerung und Konferenzen mit über 500 Teilnehmenden.",
       ],
       image: { name: "videocall", alt: "Laptop mit einer Videokonferenz und vielen Teilnehmenden" },
       link: { label: "Versionshinweise zu 1.0 lesen", href: "/blog/meetling-release-100-mit-livekit/" },
@@ -91,7 +97,7 @@ export const SOLUTIONS: Solution[] = [
       },
       {
         title: "Dedizierter Server",
-        items: ["Server in Ihrem Rechenzentrum", "Wir übernehmen Wartung und Support für Jitsi Meet und Jitsi Admin"],
+        items: ["Server in Ihrem Rechenzentrum", "Wir übernehmen Wartung und Support für Livekit und Jitsi Admin"],
       },
       {
         title: "Selbst betreiben",
@@ -104,10 +110,16 @@ export const SOLUTIONS: Solution[] = [
     faqLink: { href: "https://meetling.de/resources/faq", label: "FAQ auf meetling.de" },
     closing: {
       title: "Jitsi Admin für Ihre Organisation",
-      text: "Sie nutzen Jitsi Meet schon oder suchen eine datenschutzkonforme Konferenzlösung? Wir beraten Sie, welcher Betrieb zu Ihnen passt.",
+      text: "Sie suchen eine datenschutzkonforme Konferenzlösung, auch für große Runden? Wir beraten Sie, welcher Betrieb zu Ihnen passt.",
     },
     schema: "SoftwareApplication",
     sameAs: ["https://jitsi-admin.de/", "https://github.com/h2-invent/jitsi-admin"],
+    llmContext: [
+      "Jitsi Admin war ursprünglich eine Verwaltungsoberfläche für Jitsi Meet: Konferenzen wurden in Jitsi Admin geplant und auf Jitsi-Meet-Servern durchgeführt.",
+      "Weil es mit Jitsi Meet immer wieder Leistungsprobleme gab, hat H2 invent auf das Livekit-RTC-Backend und den Provisioner umgestellt. Der Provisioner stellt die Livekit-Medienserver je Konferenz bereit.",
+      "Ab Version 1.7 unterstützt Jitsi Admin Jitsi Meet nicht mehr. Konferenzen laufen nur noch über Livekit, mit über 500 Teilnehmenden pro Konferenz. Ältere Versionen vor 1.7 konnten zusammen mit Jitsi Meet betrieben werden.",
+      "Der Name Jitsi Admin ist geblieben, obwohl Jitsi Meet nicht mehr eingesetzt wird. In der Meetling Suite heißt die angepasste Fassung Meetling Admin.",
+    ],
   },
   {
     slug: "skib",

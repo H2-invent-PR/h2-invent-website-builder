@@ -74,8 +74,8 @@ const GROUPS: { id: string; title: string; lead: string; items: Tech[] }[] = [
         href: "/loesungen/nextcloud/",
       },
       {
-        name: "Jitsi Meet und LiveKit",
-        text: "Medienserver für Videokonferenzen, Grundlage von Meetling.",
+        name: "Livekit",
+        text: "Medienserver für Videokonferenzen mit über 500 Teilnehmenden, Grundlage von Meetling und Jitsi Admin.",
         href: "/loesungen/meetling/",
       },
       {
