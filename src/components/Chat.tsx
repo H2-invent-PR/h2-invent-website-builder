@@ -13,6 +13,15 @@ type Msg = {
   /** Folgefragen, die der Assistent vorschlägt (werden als Buttons angezeigt) */
   followUps?: string[];
 };
+/** Ab dieser Zahl gestellter Fragen bietet der Chat nach jeder Antwort die Beratung an */
+export const CONSULT_AFTER = 4;
+export const CONSULT_LINK = { label: "Mehr Informationen in der Beratung", href: "/kontakt/" } as const;
+
+/** true, wenn mindestens CONSULT_AFTER Fragen gestellt sind und die letzte Nachricht eine Antwort ist */
+export function shouldOfferConsult(msgs: readonly { role: "user" | "assistant" }[]): boolean {
+  return msgs.at(-1)?.role === "assistant" && msgs.filter((m) => m.role === "user").length >= CONSULT_AFTER;
+}
+
 /** Startvorschläge, solange noch keine Frage gestellt wurde */
 export const SUGGESTIONS = [
   "Wie funktioniert Meetling?",
@@ -180,7 +189,7 @@ export function ChatPanel({ className = "" }: { className?: string }) {
             </span>
           </div>
         )}
-        {!busy && <QuestionButtons questions={buttons} onAsk={send} />}
+        {!busy && <QuestionButtons questions={buttons} onAsk={send} consult={shouldOfferConsult(msgs)} />}
       </div>
       <form
         className="flex gap-2 border-t border-rule p-3"
@@ -211,8 +220,17 @@ export function ChatPanel({ className = "" }: { className?: string }) {
 }
 
 /** Vorschläge und Folgefragen als Buttons; ein Klick stellt die Frage. */
-function QuestionButtons({ questions, onAsk }: { questions: readonly string[]; onAsk: (q: string) => void }) {
-  if (!questions.length) return null;
+function QuestionButtons({
+  questions,
+  onAsk,
+  consult = false,
+}: {
+  questions: readonly string[];
+  onAsk: (q: string) => void;
+  /** zusätzlich den Link zur Beratung anzeigen */
+  consult?: boolean;
+}) {
+  if (!questions.length && !consult) return null;
   return (
     <div className="flex flex-wrap gap-2" role="group" aria-label="Vorschläge für Ihre nächste Frage">
       {questions.map((q) => (
@@ -225,6 +243,14 @@ function QuestionButtons({ questions, onAsk }: { questions: readonly string[]; o
           {q}
         </button>
       ))}
+      {consult && (
+        <Link
+          href={CONSULT_LINK.href}
+          className="border border-signal bg-paper px-3 py-2 text-left text-[13px] font-semibold text-signal hover:bg-signal hover:text-paper"
+        >
+          {CONSULT_LINK.label}
+        </Link>
+      )}
     </div>
   );
 }
