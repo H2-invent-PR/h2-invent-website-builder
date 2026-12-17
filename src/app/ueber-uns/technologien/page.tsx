@@ -8,7 +8,7 @@ import { breadcrumbNode, graph, ID, pageMetadata, webPageNode } from "@/lib/seo"
 const PATH = "/ueber-uns/technologien/";
 const TITLE = "Technologien und Tech-Stack von H2 invent";
 const DESCRIPTION =
-  "Womit H2 invent entwickelt und betreibt: Docker, Kubernetes, RKE2, Debian und Red Hat im Betrieb, PHP, Symfony, Go, Node.js, React und JavaScript in der Entwicklung.";
+  "Womit H2 invent entwickelt und betreibt: Docker, Kubernetes, RKE2, Debian und Red Hat im Betrieb, PHP, Symfony, Go, Node.js und React in der Entwicklung.";
 
 export const metadata: Metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: PATH });
 

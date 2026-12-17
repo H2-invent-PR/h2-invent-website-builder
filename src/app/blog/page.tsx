@@ -35,7 +35,7 @@ export default async function Page() {
       <h1 className="hx-1 mt-6 text-[clamp(36px,4.4vw,56px)] font-bold">Blog</h1>
       <div className="mt-14 grid gap-x-8 gap-y-14 md:grid-cols-3">
         {items.map((e, i) => (
-          <PostCard key={e.href} e={e} i={i % 3} />
+          <PostCard key={e.href} e={e} i={i % 3} heading="h2" />
         ))}
       </div>
     </section>

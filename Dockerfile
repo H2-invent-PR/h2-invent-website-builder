@@ -15,7 +15,9 @@ ARG SITE_URL=https://h2-invent.com
 ARG REQUIRE_CONTENT=false
 ENV REQUIRE_CONTENT=${REQUIRE_CONTENT}
 ENV SITE_URL=${SITE_URL}
+# Build und Prüfung aller Seiten (SEO, GEO, LLM, CSP); Verstöße brechen den Build ab
 RUN npm run build \
+ && npm run test:export \
  && find out -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.json' -o -name '*.xml' -o -name '*.txt' -o -name '*.svg' -o -name '*.md' \) -size +512c \
       -exec gzip -k -9 -n {} \;
 

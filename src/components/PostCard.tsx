@@ -4,7 +4,8 @@ import type { Entry } from "@/lib/content";
 import { formatDate } from "@/lib/format";
 
 /* eslint-disable @next/next/no-img-element -- statischer Export: Bilder sind beim Build schon als WebP mit srcset optimiert */
-export function PostCard({ e, i = 0 }: { e: Entry; i?: number }) {
+/** heading: Ebene des Titels, damit die Überschriften der Seite lückenlos bleiben (Übersichten: h2) */
+export function PostCard({ e, i = 0, heading: H = "h3" }: { e: Entry; i?: number; heading?: "h2" | "h3" }) {
   return (
     <Link href={e.href} className={`pic rv d${i}`}>
       <div className="media aspect-[16/10] bg-tint">
@@ -40,7 +41,7 @@ export function PostCard({ e, i = 0 }: { e: Entry; i?: number }) {
         {e.section === "tutorials" ? "Tutorial" : formatDate(e.date)}
         {e.category && e.category !== "Tutorial" ? `, ${e.category}` : ""}
       </p>
-      <h3 className="mt-2 text-[21px] font-bold leading-snug">{e.title}</h3>
+      <H className="mt-2 text-[21px] font-bold leading-snug">{e.title}</H>
     </Link>
   );
 }

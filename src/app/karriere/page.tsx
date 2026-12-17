@@ -10,7 +10,7 @@ import { SITE } from "@/site.config";
 const PATH = "/karriere/";
 const TITLE = "Karriere bei H2 invent – offene Stellen in Lörrach";
 const DESCRIPTION =
-  "Arbeiten an Open-Source-Software für sichere Kommunikation: offene Stellen bei H2 invent in Lörrach auf Workwise, Bewerbung per E-Mail an personal@h2-invent.com.";
+  "Arbeiten an Open-Source-Software für sichere Kommunikation: offene Stellen bei H2 invent in Lörrach auf Workwise, Bewerbung per Mail an personal@h2-invent.com.";
 const IMAGE = assetImage("team", "Zwei Kollegen arbeiten im Büro an Laptops");
 
 export const metadata: Metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: PATH, image: IMAGE });
