@@ -47,6 +47,26 @@ vierfach gedrosselter CPU LCP 0,8 s; CLS 0; 0 externe Anfragen; HTML gzip 38 KB.
 | `<pfad>/index.md`                       | Markdown-Fassung jeder öffentlichen Seite, verlinkt per `<link rel="alternate" type="text/markdown">`, nginx setzt `Link: rel=canonical` auf die HTML-Seite | `scripts/llm-export.mjs`                             |
 | `/manifest.webmanifest`, `/img/icons/*` | App-Manifest und Icons                                                                                                                                      | `src/app/manifest.ts`, `scripts/optimize-images.mjs` |
 
+**Prüfungen auf jeder Seite:** `npm run test:export` läuft nach dem Build in der CI und im Docker-Build (also auch
+mit dem echten Content) und prüft jede öffentliche Seite in `out/` (`tests/export/seo-geo.test.ts`):
+
+| Regel                                                 | Grenze                                                                                                                         |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Titel / Beschreibung                                  | 10–90 / 110–160 Zeichen                                                                                                        |
+| Überschriften                                         | genau eine H1, keine Sprünge (h2 → h4), keine leeren                                                                           |
+| Titelwörter                                           | mindestens die Hälfte steht im sichtbaren Text                                                                                 |
+| Canonical, `og:url`, hreflang `de-DE` und `x-default` | absolut, eigene Adresse auf `SITE_URL`                                                                                         |
+| Open Graph / Twitter                                  | `og:title`, `og:description`, `og:type`, `og:locale`, absolutes `og:image`, `twitter:card`                                     |
+| Bilder                                                | Alt-Text, außer für Screenreader ausgeblendet                                                                                  |
+| Links                                                 | sichtbarer Text oder Bild mit Alt-Text, nicht nur `aria-label`; `target=_blank` mit `noopener`                                 |
+| JSON-LD                                               | WebPage mit eigener Adresse, Organization, kein `@text`; SoftwareApplication vollständig; jede FAQ-Frage sichtbar, mit Antwort |
+| Sitemap                                               | jede Seite enthalten                                                                                                           |
+| Sprachmodelle                                         | `index.md` vorhanden, Seite in `llms.txt` oder `llms-full.txt`, Hintergrund unsichtbar und in `index.md`                       |
+| `llms.txt`                                            | beginnt mit Kurzfakten, verlinkt Seiten nur als Markdown                                                                       |
+
+Überschriften aus dem Content-Repo werden beim Umwandeln angepasst (`normalizeHeadings` in `src/lib/markdown.ts`):
+die höchste Ebene im Text wird H2, Sprünge werden geschlossen.
+
 **Fragen und Antworten:** Seiten mit `questions` (Lösungsseiten in `src/lib/solutions.ts`, Meetling Suite) zeigen
 W-Fragen mit direkten Antworten (`QuestionsAnswers`) und geben sie zusätzlich als `FAQPage`-JSON-LD aus
 (`src/lib/questions.ts`). `llms.txt` beginnt mit „Kurzfakten“ zu Meetling, Jitsi Admin, Hardened Kubernetes und

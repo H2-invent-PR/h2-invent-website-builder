@@ -71,7 +71,7 @@ export default function Page() {
             <Link key={p.href} href={p.href} className={`tile group rv d${i} flex flex-col px-8 pb-9 pt-9 text-ink`}>
               <div className="flex h-10 items-center">
                 {p.logo ? (
-                  <Logo name={p.logo.name} alt="" height={p.logo.height} />
+                  <Logo name={p.logo.name} alt={`Logo ${p.name}`} height={p.logo.height} />
                 ) : (
                   <span className="font-display text-lg font-bold">{p.name}</span>
                 )}
@@ -103,7 +103,7 @@ export default function Page() {
               >
                 {s.logo && (
                   <div className="flex h-12 w-36 shrink-0 items-center">
-                    <Logo name={s.logo.name} alt="" height={Math.min(s.logo.height, 40)} />
+                    <Logo name={s.logo.name} alt={s.logo.alt} height={Math.min(s.logo.height, 40)} />
                   </div>
                 )}
                 <div>

@@ -20,6 +20,26 @@ function textOf(node: Element): string {
   return out;
 }
 
+/**
+ * Überschriften im Markdown an die Seite anpassen: Die Seite setzt die H1, die höchste Ebene im Text wird H2,
+ * und jede Ebene folgt ohne Sprung auf die vorherige (z. B. ### / ##### → h2 / h3). Hält die
+ * Überschriften-Hierarchie für Suchmaschinen, Screenreader und Sprachmodelle sauber.
+ */
+export function normalizeHeadings() {
+  return (tree: Root) => {
+    const stack: [orig: number, level: number][] = [];
+    visit(tree, "element", (el: Element) => {
+      const m = /^h([1-6])$/.exec(el.tagName);
+      if (!m) return;
+      const orig = Number(m[1]);
+      while (stack.length && stack[stack.length - 1]![0] >= orig) stack.pop();
+      const level = Math.min(6, (stack[stack.length - 1]?.[1] ?? 1) + 1);
+      stack.push([orig, level]);
+      el.tagName = `h${level}`;
+    });
+  };
+}
+
 /** Markdown → HTML. Relative Bilder (./bild.jpg) werden auf den Exportpfad umgeschrieben; fehlende Bilder brechen ab. */
 export async function renderMarkdown(
   md: string,
@@ -30,6 +50,7 @@ export async function renderMarkdown(
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkRehype)
+    .use(normalizeHeadings)
     .use(rehypeSlug)
     .use(() => (tree: Root) => {
       visit(tree, "element", (el: Element) => {

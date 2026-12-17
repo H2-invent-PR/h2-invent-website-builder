@@ -53,3 +53,17 @@ describe("renderMarkdown", () => {
     expect(r.html).not.toContain("<script>");
   });
 });
+
+describe("Überschriften aus Markdown", () => {
+  const levels = async (md: string) =>
+    [...(await renderMarkdown(md, opts)).html.matchAll(/<h([1-6])/g)].map((m) => Number(m[1]));
+  it("höchste Ebene wird h2, Sprünge werden geschlossen", async () => {
+    expect(await levels("### A\n\n##### B\n\n### C\n\n#### D")).toEqual([2, 3, 2, 3]);
+  });
+  it("h1 im Text wird h2, die Seite setzt die H1", async () => {
+    expect(await levels("# A\n\n## B\n\n# C")).toEqual([2, 3, 2]);
+  });
+  it("saubere Struktur bleibt unverändert", async () => {
+    expect(await levels("## A\n\n### B\n\n## C")).toEqual([2, 3, 2]);
+  });
+});
