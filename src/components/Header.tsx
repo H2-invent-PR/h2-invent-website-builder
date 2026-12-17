@@ -72,7 +72,8 @@ export function Header() {
       data-small={small}
     >
       <div className="wrap hdr-in flex items-center gap-14">
-        <Link href="/" aria-label={`${SITE.name}, Startseite`} className="shrink-0" onClick={go("/")}>
+        <Link href="/" className="shrink-0" onClick={go("/")}>
+          <span className="sr-only">Startseite </span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={logo.src}
@@ -124,7 +125,8 @@ export function Header() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-4">
-          <Link href="/suche/" aria-label="Suche" className="grid size-11 place-items-center text-ink">
+          <Link href="/suche/" className="grid size-11 place-items-center text-ink">
+            <span className="sr-only">Suche</span>
             <Search />
           </Link>
           <a href={`tel:${SITE.phoneIntl}`} className="btn btn-red hidden !px-5 !py-3 text-[15px] lg:inline-flex">

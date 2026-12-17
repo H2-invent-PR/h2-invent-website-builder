@@ -212,6 +212,32 @@ Major.Minor, z. B. „1.5, September 2026“ (Datum des x.y.0-Releases). Vorabve
 | `ROBOTS_NOINDEX` (Laufzeit, nginx) | `true` auf Test- und Dev-Systemen (z. B. dev01)              | robots.txt sperrt alles, jede Antwort trägt `X-Robots-Tag: noindex, nofollow`                              |
 | `SEO_ALLOW_AI_TRAINING` (Build)    | `false`, wenn Trainings-Crawler ausgeschlossen werden sollen | GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot und meta-externalagent bekommen `Disallow: /` |
 
+### Passwortschutz (Basic Auth)
+
+Für Test- und Vorschausysteme kann nginx die ganze Website mit Benutzername und Passwort schützen:
+
+| Variable (Laufzeit, nginx) | Wert                                                             |
+| -------------------------- | ---------------------------------------------------------------- |
+| `BASIC_AUTH_USER`          | Benutzername (ohne Doppelpunkt)                                  |
+| `BASIC_AUTH_PASSWORD`      | Passwort, nur als Secret                                         |
+| `BASIC_AUTH_REALM`         | optional, Text im Anmeldedialog (Standard „Geschützter Bereich“) |
+
+- Beide gesetzt: Jede Anfrage braucht die Zugangsdaten, außer `/healthz` (Health-Checks).
+- Keiner gesetzt: kein Passwortschutz (Standard).
+- Nur einer gesetzt: Der Container startet nicht, damit das System nicht versehentlich offen ist.
+
+`docker/05-basic-auth.envsh` erzeugt beim Start einen SHA-512-Hash in `/tmp/nginx-auth/htpasswd` und entfernt das
+Klartext-Passwort aus der Umgebung von nginx. Die Zugangsdaten werden nicht an oauth2-proxy und Chat-Proxy
+weitergereicht. Für Testsysteme zusätzlich `ROBOTS_NOINDEX=true` setzen. Kubernetes:
+
+```bash
+kubectl create secret generic website-basic-auth --from-literal=password='<Passwort>'
+kubectl set env deployment/website -c website BASIC_AUTH_USER=vorschau ROBOTS_NOINDEX=true
+kubectl set env deployment/website -c website --from=secret/website-basic-auth --prefix=BASIC_AUTH_ --keys=password
+```
+
+Der letzte Befehl legt `BASIC_AUTH_PASSWORD` aus dem Secret an.
+
 Standard ist `ROBOTS_NOINDEX=false` und Training erlaubt. Suchmaschinen und KI-Assistenten, die mit
 Quellenangabe antworten (Googlebot, Bingbot, OAI-SearchBot, Claude-SearchBot, PerplexityBot, …), dürfen immer lesen.
 

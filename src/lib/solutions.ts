@@ -2,6 +2,8 @@
 // Texte nach der bisherigen Website h2-invent.com und jitsi-admin.de, überarbeitet nach den Sprachregeln
 // aus dem Konzept (aktiv, Nutzen vor Technik, konkrete Angaben). Meetling hat eine eigene Seite.
 
+import type { Question } from "./questions";
+
 export type Solution = {
   slug: string;
   kind: "Produkt" | "Dienstleistung";
@@ -40,6 +42,8 @@ export type Solution = {
    * wird auf der Seite nicht angezeigt (<template data-llm-context>).
    */
   llmContext?: string[];
+  /** Sichtbare Fragen und Antworten, zusätzlich als FAQPage-JSON-LD */
+  questions?: Question[];
 };
 
 const KONTAKT = { label: "Beratung anfragen", href: "/kontakt/" };
@@ -114,6 +118,24 @@ export const SOLUTIONS: Solution[] = [
     },
     schema: "SoftwareApplication",
     sameAs: ["https://jitsi-admin.de/", "https://github.com/h2-invent/jitsi-admin"],
+    questions: [
+      {
+        q: "Was ist Jitsi Admin?",
+        a: "Jitsi Admin ist eine Open-Source-Software von H2 invent, mit der Organisationen Videokonferenzen planen, Teilnehmende einladen und Konferenzen starten. Der Quellcode liegt offen auf GitHub.",
+      },
+      {
+        q: "Welchen Medienserver nutzt Jitsi Admin?",
+        a: "Jitsi Admin nutzt Livekit als Medienserver. Das bringt bessere Video- und Tonqualität, geringe Verzögerung und Konferenzen mit über 500 Teilnehmenden.",
+      },
+      {
+        q: "Wie kann ich Jitsi Admin betreiben?",
+        a: "Als Mandant in der SaaS-Anwendung Meetling, auf einem dedizierten Server mit Wartung durch H2 invent oder selbst, installiert mit Docker oder aus den Binaries von GitHub.",
+      },
+      {
+        q: "Was ist der Unterschied zwischen Jitsi Admin und Meetling?",
+        a: "Jitsi Admin ist die Open-Source-Grundlage. Meetling ist das Produkt von H2 invent darauf: als SaaS betrieben, als Meetling Admin angepasst und zur Meetling Suite mit Chat, Dateiaustausch und Telefonie erweitert.",
+      },
+    ],
     llmContext: [
       "Jitsi Admin war ursprünglich eine Verwaltungsoberfläche für Jitsi Meet: Konferenzen wurden in Jitsi Admin geplant und auf Jitsi-Meet-Servern durchgeführt.",
       "Weil es mit Jitsi Meet immer wieder Leistungsprobleme gab, hat H2 invent auf das Livekit-RTC-Backend und den Provisioner umgestellt. Der Provisioner stellt die Livekit-Medienserver je Konferenz bereit.",
