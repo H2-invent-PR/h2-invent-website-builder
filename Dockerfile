@@ -25,6 +25,7 @@ USER root
 RUN rm -f /etc/nginx/conf.d/default.conf
 COPY docker/nginx.conf /etc/nginx/templates/site.conf.template
 COPY docker/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY --chmod=755 docker/05-basic-auth.envsh /docker-entrypoint.d/05-basic-auth.envsh
 COPY --from=build --chown=101:101 /app/out /usr/share/nginx/html
 USER 101
 # oauth2-proxy für /protect (Sidecar oder Service). Ohne erreichbaren Proxy bleibt /protect gesperrt.
@@ -35,5 +36,7 @@ ENV CHAT_PROXY_UPSTREAM=127.0.0.1:8081
 ENV REAL_IP_FROM=127.0.0.1
 # true auf Test- und Dev-Systemen: robots.txt sperrt alles, jede Antwort trägt X-Robots-Tag: noindex
 ENV ROBOTS_NOINDEX=false
+# Passwortschutz per Basic Auth: beide setzen (Passwort als Secret), sonst aus. Optional BASIC_AUTH_REALM.
+ENV BASIC_AUTH_USER="" BASIC_AUTH_PASSWORD=""
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1

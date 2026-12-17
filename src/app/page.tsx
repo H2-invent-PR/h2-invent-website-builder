@@ -91,7 +91,8 @@ export default async function Home() {
                 Wir sichern die Kommunikation, auf die es ankommt
               </h1>
               <p className="hx-2 mt-7 max-w-[520px] text-lg leading-relaxed text-ink-2 md:text-xl">
-                Von der Videokonferenz bis zum Rechenzentrum. Open Source, entwickelt und betrieben in Deutschland.
+                Sichere Kommunikation unter Ihrer Kontrolle: von der Videokonferenz bis zum Rechenzentrum. Open Source,
+                entwickelt und betrieben in Deutschland.
               </p>
               <div className="hx-3 mt-10 flex flex-wrap gap-3.5">
                 <a className="btn btn-red" href="#kontakt">
@@ -280,7 +281,7 @@ export default async function Home() {
                 aria-hidden={i >= LOGOS.length}
                 className={i < 5 || (i >= LOGOS.length && i < LOGOS.length + 5) ? "opacity-75 grayscale" : ""}
               >
-                <Logo name={name} alt={i >= LOGOS.length ? "" : alt} height={h} />
+                <Logo name={name} alt={alt} height={h} />
               </span>
             ))}
           </div>

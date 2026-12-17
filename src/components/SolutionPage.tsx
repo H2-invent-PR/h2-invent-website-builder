@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { LlmContext } from "./LlmContext";
+import { QuestionsAnswers } from "./QuestionsAnswers";
+import { faqPageNode } from "@/lib/questions";
 import { Img, Logo } from "@/components/Img";
 import { Arrow } from "@/components/Icons";
 import { SectionHead } from "@/components/Section";
@@ -69,6 +72,7 @@ export function SolutionPage({ s }: { s: Solution }) {
       ...(version?.version ? { softwareVersion: version.version } : {}),
     },
     breadcrumbNode(path, crumbs),
+    ...(s.questions ? [faqPageNode(abs(path), s.questions)] : []),
   );
 
   return (
@@ -205,6 +209,8 @@ export function SolutionPage({ s }: { s: Solution }) {
         </section>
       )}
 
+      {s.questions && <QuestionsAnswers title={`Fragen und Antworten zu ${s.name}`} items={s.questions} />}
+
       {s.faqLink && <FaqLink product={s.faqLink.product ?? s.name} href={s.faqLink.href} label={s.faqLink.label} />}
 
       <section className="wrap py-24 lg:py-28" aria-label="Kontakt">
@@ -227,17 +233,7 @@ export function SolutionPage({ s }: { s: Solution }) {
           </div>
         </div>
       </section>
-      {s.llmContext && (
-        // Nur für den LLM-Export (scripts/llm-export.mjs), wird nicht angezeigt
-        <template
-          data-llm-context=""
-          dangerouslySetInnerHTML={{ __html: s.llmContext.map((t) => `<p>${escapeHtml(t)}</p>`).join("") }}
-        />
-      )}
+      <LlmContext items={s.llmContext} />
     </>
   );
-}
-
-function escapeHtml(t: string): string {
-  return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }

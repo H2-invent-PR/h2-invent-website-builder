@@ -1,3 +1,7 @@
+/** Meta-Beschreibung der Seite /loesungen/meetling/ (auch in llms.txt) */
+export const MEETLING_DESCRIPTION =
+  "Meetling Suite: Videokonferenz, Chat, Dateien, Telefonie und E-Mail aus Open Source, cloud-nativ auf Hardened Kubernetes, auch air-gapped und On-Premise.";
+
 /** Basisadresse für spontane Meetling-Konferenzen zum kostenlosen Testen. */
 export const MEETLING_ROOM_BASE = "https://app.meetling.de/m/";
 

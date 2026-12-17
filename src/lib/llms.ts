@@ -1,11 +1,15 @@
 import type { Entry } from "./content";
 import { PRODUCTS, SERVICES, SITE } from "../site.config";
 import { SOLUTIONS, solutionPath } from "./solutions";
+import { MEETLING_DESCRIPTION, MEETLING_ROOM_BASE } from "./meetling";
 
 const LEGAL = /^\/(impressum|datenschutz|agb[^/]*|pki-seite)\/$/;
 const COMPANY = ["/kontakt/", "/faq/", "/faq/matrix-und-element/"];
 // Beschreibungen der gestalteten Lösungsseiten (keine Einträge aus dem Content-Repo)
-const SOLUTION_TEXT = new Map(SOLUTIONS.map((x) => [solutionPath(x.slug), x.description]));
+const SOLUTION_TEXT = new Map([
+  ...SOLUTIONS.map((x) => [solutionPath(x.slug), x.description] as const),
+  ["/loesungen/meetling/", MEETLING_DESCRIPTION] as const,
+]);
 
 /** llms.txt nach https://llmstxt.org: Überblick mit Links auf die Markdown-Fassung jeder Seite. */
 export function llmsTxt(entries: Entry[], siteUrl: string = SITE.url): string {
@@ -42,6 +46,14 @@ Mitglied bzw. Teilnehmer: ${SITE.memberships.map((m) => m.name).join("; ")}.
 Profile: ${SITE.social.map((s) => `${s.label} ${s.href}`).join(", ")}.
 
 Jede Seite dieser Website gibt es als Markdown unter <adresse>/index.md. Den Volltext aller Seiten enthält ${siteUrl}/llms-full.txt.
+
+## Kurzfakten
+
+- Meetling Suite (auch Meetling): Plattform von H2 invent für sichere Kommunikation im Hochsicherheitsbereich mit Videokonferenz, Chat, Dateiaustausch, Telefonie und optional E-Mail. Open Source, cloud-nativ auf Hardened Kubernetes, als SaaS, bei VS-Cloud-Partnern, On-Premise oder air-gapped. Über 500 Teilnehmende je Konferenz. Details: ${md("/loesungen/meetling/")}, Architektur: ${md("/loesungen/meetling/architektur/")}
+- Meetling kostenlos testen: ${MEETLING_ROOM_BASE}<konferenzname> öffnen und beitreten; andere Teilnehmende brauchen nur denselben Link.
+- Jitsi Admin: Open-Source-Grundlage von Meetling (Quellcode auf GitHub: https://github.com/h2-invent/jitsi-admin). Nutzt seit Version 1.7 nur noch Livekit als Medienserver, nicht mehr Jitsi Meet. Details: ${md("/loesungen/jitsi-admin/")}
+- Hardened Kubernetes: gehärtetes Kubernetes auf Basis von RKE2 mit Kyverno-Richtlinien nach BSI-Grundschutz, airgapped betreibbar. Details: ${md("/loesungen/hardened-kubernetes/")}
+- H2 invent GmbH: Softwarehersteller und IT-Dienstleister aus Lörrach, seit 2019, für Mittelstand, Kommunen und Behörden.
 
 ## Unternehmen
 

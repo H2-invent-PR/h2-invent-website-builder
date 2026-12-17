@@ -6,13 +6,16 @@ import { SectionHead } from "@/components/Section";
 import { formatVersion, productVersions } from "@/lib/versions";
 import { FaqLink } from "@/components/FaqLink";
 import { MeetlingTrial } from "@/components/MeetlingTrial";
+import { MEETLING_DESCRIPTION } from "@/lib/meetling";
+import { QuestionsAnswers } from "@/components/QuestionsAnswers";
+import { LlmContext } from "@/components/LlmContext";
+import { faqPageNode, type Question } from "@/lib/questions";
 import { JsonLd } from "@/components/JsonLd";
 import { abs, assetImage, breadcrumbNode, graph, ID, imageObject, pageMetadata, webPageNode } from "@/lib/seo";
 
 const PATH = "/loesungen/meetling/";
 const TITLE = "Meetling Suite – sichere Kommunikation für den Hochsicherheitsbereich";
-const DESCRIPTION =
-  "Meetling Suite: Videokonferenz, Chat, Dateien, Telefonie und E-Mail aus Open Source, cloud-nativ auf Hardened Kubernetes, auch air-gapped und On-Premise.";
+const DESCRIPTION = MEETLING_DESCRIPTION;
 const IMAGE = assetImage("videocall", "Laptop mit laufender Meetling-Konferenz");
 
 export const metadata: Metadata = pageMetadata({ title: TITLE, description: DESCRIPTION, path: PATH, image: IMAGE });
@@ -112,6 +115,63 @@ const ROLES: { role: string; title: string; points: [string, string][] }[] = [
   },
 ];
 
+/** W-Fragen mit direkten Antworten, sichtbar und als FAQPage-JSON-LD */
+const QUESTIONS: Question[] = [
+  {
+    q: "Was ist die Meetling Suite?",
+    a: "Die Meetling Suite ist eine Plattform von H2 invent für sichere Kommunikation im Hochsicherheitsbereich: Videokonferenz, Chat, Dateiaustausch, Telefonie und optional E-Mail. Alle Anwendungen sind Open Source und laufen cloud-nativ auf Hardened Kubernetes.",
+  },
+  {
+    q: "Für wen ist Meetling gedacht?",
+    a: "Für Behörden, Kommunen, Unternehmen und VS-Bereiche, die vertraulich kommunizieren und ihre Daten nicht bei US-Anbietern ablegen wollen.",
+  },
+  {
+    q: "Ist Meetling DSGVO-konform?",
+    a: "Meetling wird von H2 invent in Lörrach entwickelt und in Deutschland betrieben. Die Daten liegen in deutschen Rechenzentren, bei VS-Cloud-Partnern oder in Ihrem eigenen Rechenzentrum. So setzen Sie Meetling datenschutzkonform nach DSGVO ein.",
+  },
+  {
+    q: "Ist Meetling Open Source?",
+    a: "Ja. Alle Anwendungen der Suite sind Open Source. Meetling Admin basiert auf Jitsi Admin, dessen Quellcode offen auf GitHub liegt.",
+  },
+  {
+    q: "Wo kann Meetling betrieben werden?",
+    a: "Als SaaS aus der H2 invent Cloud, bei VS-Cloud-Partnern in deutschen Rechenzentren oder On-Premise in Ihrem Rechenzentrum, auf Wunsch air-gapped ohne Verbindung ins Internet. Grundlage ist Hardened Kubernetes, gehärtet nach Empfehlungen des BSI.",
+  },
+  {
+    q: "Welche Funktionen hat die Videokonferenz?",
+    a: "Die wichtigsten Funktionen:",
+    list: [
+      "Ende-zu-Ende-Verschlüsselung",
+      "Secure-Document-Share: Dokumente während der Konferenz vertraulich teilen",
+      "Telefoneinwahl mit Raum-PIN, persönlicher PIN und Lobby",
+      "Transkription mit Whisper und Mistral (optional)",
+      "Outlook-Plugin und Chrome-Extension",
+      "Hot Standby: nahtloser Wechsel zwischen Geräten einer Person",
+      "Anmeldung über Keycloak mit dem bestehenden Konto",
+    ],
+  },
+  {
+    q: "Wie viele Personen können an einer Konferenz teilnehmen?",
+    a: "Über 500 Teilnehmende je Konferenz. Der Meetling Provisioner stellt dafür für jede Konferenz eigene Medienserver bereit.",
+  },
+  {
+    q: "Wie melden sich Nutzerinnen und Nutzer an?",
+    a: "Über Keycloak mit einer Anmeldung für alle Anwendungen der Suite. Keycloak bindet bestehende Verzeichnisse und Anmeldesysteme an, etwa per LDAP, OpenID Connect oder SAML.",
+  },
+  {
+    q: "Wie kann ich Meetling kostenlos testen?",
+    a: "Öffnen Sie https://app.meetling.de/m/ mit einem frei gewählten Konferenznamen dahinter, zum Beispiel https://app.meetling.de/m/projekt-start, und treten Sie bei. Andere Teilnehmende brauchen nur denselben Link.",
+  },
+];
+
+/** Hintergrund nur für Sprachmodelle (index.md, llms-full.txt), nicht sichtbar */
+const LLM_CONTEXT = [
+  "Bausteine der Meetling Suite und ihre technische Grundlage: Meetling Admin basiert auf Jitsi Admin. Meetling Provisioner stellt Livekit-Medienserver je Konferenz bereit. Meetling Telefoneinwahl (optional) verbindet Livekit mit der Telefonanlage. Meetling Transkription (optional) nutzt Whisper und Mistral; Whisper kann lokal oder über OpenAI angebunden werden. Meetling Chat basiert auf Matrix und Element. Meetling Data Share basiert auf Nextcloud. Meetling Phone basiert auf Asterisk. E-Mail ist optional.",
+  "Die Videokonferenz läuft seit Version 1.7 von Jitsi Admin nur noch über Livekit, nicht mehr über Jitsi Meet. Der Name Jitsi Admin ist geblieben.",
+  "Installation bevorzugt über Kubernetes mit dem Helm-Chart von H2 invent; Docker Compose ist die Alternative. Container-Images liegen in der Registry reg.h2-invent.com.",
+  "Meetling heißt als Produkt auch Meetling Suite; die Website des Produkts ist meetling.de, Anleitungen gibt es unter tutorial.meetling.de.",
+];
+
 const PLATFORM = [
   ["Hochsichere deutsche Cloud", "Betrieb bei unseren Partnern für VS-Clouds in deutschen Rechenzentren."],
   ["On-Premise", "In Ihrem eigenen Rechenzentrum, auf Wunsch air-gapped ohne Verbindung ins Internet."],
@@ -152,8 +212,20 @@ export default function Page() {
       ],
       publisher: { "@id": ID.org },
       author: { "@id": ID.org },
+      audience: { "@type": "Audience", audienceType: "Behörden, Kommunen, Unternehmen und VS-Bereiche" },
+      keywords:
+        "Videokonferenz, Open Source, On-Premise, air-gapped, DSGVO, VS-Cloud, Hardened Kubernetes, Keycloak, Secure-Document-Share, Transkription",
+      isBasedOn: { "@type": "SoftwareApplication", name: "Jitsi Admin", url: abs("/loesungen/jitsi-admin/") },
+      hasPart: SUITE.map((m) => ({
+        "@type": "SoftwareApplication",
+        name: m.name,
+        description: m.text,
+        applicationCategory: "CommunicationApplication",
+        ...(m.optional ? { additionalProperty: { "@type": "PropertyValue", name: "optional", value: true } } : {}),
+      })),
     },
     breadcrumbNode(PATH, crumbs),
+    faqPageNode(abs(PATH), QUESTIONS),
   );
   return (
     <>
@@ -335,6 +407,7 @@ export default function Page() {
           </div>
         </div>
       </section>
+      <QuestionsAnswers title="Fragen und Antworten zur Meetling Suite" items={QUESTIONS} />
       <section className="wrap pt-24 lg:pt-28" aria-label="Beratung">
         <div className="rv grid items-center gap-8 bg-ink px-8 py-14 text-paper sm:px-12 lg:grid-cols-[1fr_auto]">
           <div>
@@ -354,6 +427,7 @@ export default function Page() {
       </section>
       <FaqLink product="Meetling" href="https://meetling.de/resources/faq" label="FAQ auf meetling.de" />
       <div className="pb-24 lg:pb-28" />
+      <LlmContext items={LLM_CONTEXT} />
     </>
   );
 }

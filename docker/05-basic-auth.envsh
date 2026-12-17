@@ -1,0 +1,35 @@
+#!/bin/sh
+# Passwortschutz per Basic Auth, z. B. für Test- und Vorschausysteme.
+# Aktiv, wenn BASIC_AUTH_USER und BASIC_AUTH_PASSWORD gesetzt sind. Das Passwort wird beim Start als
+# SHA-512-Hash nach /tmp/nginx-auth/htpasswd geschrieben, nie im Klartext.
+# Wird vom Entrypoint des nginx-Images eingelesen (.envsh), damit BASIC_AUTH in den Templates verfügbar ist.
+
+_auth_dir=/tmp/nginx-auth
+mkdir -p "$_auth_dir"
+: > "$_auth_dir/htpasswd"
+
+if [ -n "${BASIC_AUTH_USER:-}" ] && [ -n "${BASIC_AUTH_PASSWORD:-}" ]; then
+  case "$BASIC_AUTH_USER" in
+    *:* | *"
+"*)
+      echo "basic-auth: BASIC_AUTH_USER darf keinen Doppelpunkt und keinen Zeilenumbruch enthalten" >&2
+      exit 1
+      ;;
+  esac
+  _auth_hash=$(printf '%s' "$BASIC_AUTH_PASSWORD" | mkpasswd -m sha512 -P 0) || {
+    echo "basic-auth: Hash konnte nicht erzeugt werden" >&2
+    exit 1
+  }
+  printf '%s:%s\n' "$BASIC_AUTH_USER" "$_auth_hash" > "$_auth_dir/htpasswd"
+  chmod 600 "$_auth_dir/htpasswd"
+  export BASIC_AUTH="${BASIC_AUTH_REALM:-Geschützter Bereich}"
+  echo "basic-auth: aktiv für Benutzer $BASIC_AUTH_USER" >&2
+elif [ -n "${BASIC_AUTH_USER:-}" ] || [ -n "${BASIC_AUTH_PASSWORD:-}" ]; then
+  # Nur eines von beiden gesetzt: lieber nicht starten als ungeschützt ausliefern
+  echo "basic-auth: BASIC_AUTH_USER und BASIC_AUTH_PASSWORD müssen beide gesetzt sein" >&2
+  exit 1
+else
+  export BASIC_AUTH=off
+fi
+# Klartext nicht an nginx weitergeben
+unset _auth_dir _auth_hash BASIC_AUTH_PASSWORD

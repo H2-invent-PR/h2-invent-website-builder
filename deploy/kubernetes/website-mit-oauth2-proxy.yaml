@@ -27,6 +27,11 @@ spec:
           env:
             - { name: CHAT_PROXY_UPSTREAM, value: "website-chat:8081" }
             - { name: REAL_IP_FROM, value: "<Pod-Netz des Ingress>" }
+            # Optional für Test-/Vorschausysteme: Passwortschutz per Basic Auth und noindex
+            # - { name: ROBOTS_NOINDEX, value: "true" }
+            # - { name: BASIC_AUTH_USER, value: "vorschau" }
+            # - name: BASIC_AUTH_PASSWORD
+            #   valueFrom: { secretKeyRef: { name: website-basic-auth, key: password } }
           readinessProbe: { httpGet: { path: /healthz, port: http } }
           securityContext:
             allowPrivilegeEscalation: false

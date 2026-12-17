@@ -62,10 +62,14 @@ services:
       - ../../out:/usr/share/nginx/html:ro
       - ../../docker/nginx.conf:/etc/nginx/templates/default.conf.template:ro
       - ../../docker/security-headers.conf:/etc/nginx/snippets/security-headers.conf:ro
+      - ../../docker/05-basic-auth.envsh:/docker-entrypoint.d/05-basic-auth.envsh:ro
     environment:
       OAUTH2_PROXY_UPSTREAM: oauth2-proxy:4180
       CHAT_PROXY_UPSTREAM: 127.0.0.1:8081 # kein Chat lokal, /api/chat antwortet mit 503
       REAL_IP_FROM: 127.0.0.1
       ROBOTS_NOINDEX: "true"
+      # Passwortschutz testen: beide Werte setzen
+      # BASIC_AUTH_USER: vorschau
+      # BASIC_AUTH_PASSWORD: vorschau
     ports: ["8080:8080"]
     depends_on: [oauth2-proxy]

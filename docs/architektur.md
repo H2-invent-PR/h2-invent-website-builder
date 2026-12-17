@@ -47,8 +47,13 @@ vierfach gedrosselter CPU LCP 0,8 s; CLS 0; 0 externe Anfragen; HTML gzip 38 KB.
 | `<pfad>/index.md`                       | Markdown-Fassung jeder öffentlichen Seite, verlinkt per `<link rel="alternate" type="text/markdown">`, nginx setzt `Link: rel=canonical` auf die HTML-Seite | `scripts/llm-export.mjs`                             |
 | `/manifest.webmanifest`, `/img/icons/*` | App-Manifest und Icons                                                                                                                                      | `src/app/manifest.ts`, `scripts/optimize-images.mjs` |
 
+**Fragen und Antworten:** Seiten mit `questions` (Lösungsseiten in `src/lib/solutions.ts`, Meetling Suite) zeigen
+W-Fragen mit direkten Antworten (`QuestionsAnswers`) und geben sie zusätzlich als `FAQPage`-JSON-LD aus
+(`src/lib/questions.ts`). `llms.txt` beginnt mit „Kurzfakten“ zu Meetling, Jitsi Admin, Hardened Kubernetes und
+H2 invent.
+
 **Hintergrund nur für Sprachmodelle:** Lösungsseiten aus `src/lib/solutions.ts` können `llmContext` (Absätze) haben.
-`SolutionPage` gibt sie als `<template data-llm-context>` aus; der Browser zeigt sie nicht an. `scripts/llm-export.mjs`
+`SolutionPage` und die Meetling-Seite geben sie über `LlmContext` als `<template data-llm-context>` aus; der Browser zeigt sie nicht an. `scripts/llm-export.mjs`
 hängt sie in `index.md` und `llms-full.txt` als Abschnitt „Hintergrund“ an. Beispiel: Jitsi Admin (früher Jitsi Meet,
 seit 1.7 nur Livekit).
 
