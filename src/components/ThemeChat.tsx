@@ -99,6 +99,8 @@ export function ThemeChat() {
   const [busy, setBusy] = useState(false);
   const [assets, setAssets] = useState<Partial<Record<ThemeAssetKey, Asset>>>({});
   const [assetError, setAssetError] = useState("");
+  // Zähler je Bild, um das Dateifeld nach „Entfernen“ zurückzusetzen
+  const [inputGen, setInputGen] = useState<Partial<Record<ThemeAssetKey, number>>>({});
   const [privacy, setPrivacy] = useState(false);
   const [screenshot, setScreenshot] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
@@ -184,6 +186,12 @@ export function ThemeChat() {
     }
   };
 
+  const removeAsset = (key: ThemeAssetKey) => {
+    setAssets(({ [key]: _removed, ...rest }) => rest);
+    setInputGen((g) => ({ ...g, [key]: (g[key] ?? 0) + 1 }));
+    setAssetError("");
+  };
+
   const submit = async () => {
     setBusy(true);
     setResult(null);
@@ -222,12 +230,13 @@ export function ThemeChat() {
   const label = (key: string) => themeLabel(fields, key);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+      {/* Feste Höhe, Verlauf scrollt innen; auf großen Bildschirmen bleibt der Chat beim Scrollen der Liste sichtbar */}
       <section
         aria-label="Gespräch mit dem Assistenten"
-        className="flex min-h-[560px] flex-col border border-rule bg-paper"
+        className="flex h-[min(78vh,720px)] min-h-[420px] flex-col border border-rule bg-paper lg:sticky lg:top-24"
       >
-        <div ref={list} className="flex-1 space-y-4 overflow-y-auto p-5" aria-live="polite">
+        <div ref={list} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5" aria-live="polite">
           {msgs.map((m, i) => (
             <div
               key={i}
@@ -298,10 +307,13 @@ export function ThemeChat() {
                 Pflichtangaben ({requiredFields.length - openRequired.length}/{requiredFields.length})
               </h3>
               <FieldList items={requiredFields} draft={draft} open={openRequired} />
-              <h3 className="mt-5 text-sm font-semibold">
-                Optional ({optionalFields.length - openOptional.length}/{optionalFields.length})
-              </h3>
-              <FieldList items={optionalFields} draft={draft} open={openOptional} />
+              {/* Optionale Fragen eingeklappt, damit die Seite kurz bleibt */}
+              <details className="mt-5">
+                <summary className="cursor-pointer text-sm font-semibold">
+                  Optional ({optionalFields.length - openOptional.length}/{optionalFields.length})
+                </summary>
+                <FieldList items={optionalFields} draft={draft} open={openOptional} />
+              </details>
             </>
           )}
           {Object.keys(errors).length > 0 && (
@@ -328,6 +340,7 @@ export function ThemeChat() {
                     </label>
                     <div className="mt-1 flex items-center gap-3">
                       <input
+                        key={`${a.key}-${inputGen[a.key] ?? 0}`}
                         id={`asset-${a.key}`}
                         type="file"
                         accept="image/png,image/jpeg"
@@ -335,13 +348,23 @@ export function ThemeChat() {
                         className="text-sm"
                       />
                       {assets[a.key] && (
-                        // Vorschau aus der lokal gelesenen Datei (data:-URL, von der CSP erlaubt)
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={assets[a.key]!.preview}
-                          alt={`Vorschau ${a.label}`}
-                          className="h-8 w-auto border border-rule"
-                        />
+                        <>
+                          {/* Vorschau aus der lokal gelesenen Datei (data:-URL, von der CSP erlaubt) */}
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={assets[a.key]!.preview}
+                            alt={`Vorschau ${a.label}`}
+                            className="h-8 w-auto border border-rule"
+                          />
+                          <button
+                            type="button"
+                            className="ul text-sm text-ink-2"
+                            aria-label={`${a.label} entfernen`}
+                            onClick={() => removeAsset(a.key)}
+                          >
+                            Entfernen
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
