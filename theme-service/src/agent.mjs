@@ -75,8 +75,9 @@ export function parseAgentReply(text) {
 const stripMarkers = (t) => t.replace(/\[\[[a-z-]+\]\]/gi, "").trim();
 
 /**
- * Ruft den LibreChat-Agenten auf.
- * @param {{ url: string, apiKey: string, agentId: string, timeoutMs: number }} cfg
+ * Ruft das Sprachmodell im OpenAI-Chat-Format auf: standardmäßig den LibreChat-Agenten,
+ * für Tests auch Mistral oder vLLM/Ollama (über LLM_API_PATH und LLM_MODEL).
+ * @param {{ url: string, path: string, apiKey: string, model: string, timeoutMs: number }} cfg
  * @param {{ role: "user" | "assistant", content: string }[]} messages
  * @param {string} context
  * @param {typeof fetch} fetchFn
@@ -85,17 +86,17 @@ export async function askAgent(cfg, messages, context, fetchFn) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), cfg.timeoutMs);
   try {
-    const res = await fetchFn(`${cfg.url}/api/agents/v1/chat/completions`, {
+    const res = await fetchFn(`${cfg.url}${cfg.path}`, {
       method: "POST",
       headers: { authorization: `Bearer ${cfg.apiKey}`, "content-type": "application/json" },
       body: JSON.stringify({
-        model: cfg.agentId,
+        model: cfg.model,
         stream: false,
         messages: [{ role: "system", content: context }, ...messages],
       }),
       signal: ctl.signal,
     });
-    if (!res.ok) throw new Error(`LibreChat antwortet mit ${res.status}`);
+    if (!res.ok) throw new Error(`KI-Schnittstelle antwortet mit ${res.status}`);
     const data = /** @type {any} */ (await res.json());
     const content = data?.choices?.[0]?.message?.content;
     const text = Array.isArray(content)

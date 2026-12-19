@@ -7,7 +7,7 @@ import { createMailer } from "./mail.mjs";
 
 const cfg = loadConfig(process.env, (p) => fs.readFileSync(p, "utf8"));
 console.log(
-  `Theme-Service: LibreChat ${cfg.agent.url} (Agent ${cfg.agent.agentId}), Forgejo ${cfg.forgejo.url}/${cfg.forgejo.repo} ` +
+  `Theme-Service: KI ${cfg.agent.url}${cfg.agent.path} (Modell ${cfg.agent.model}), Forgejo ${cfg.forgejo.url}/${cfg.forgejo.repo} ` +
     `(Basis ${cfg.forgejo.baseBranch}), SMTP ${cfg.mail.host}:${cfg.mail.port}, Gateway-Token ${cfg.gatewayToken.length} Zeichen`,
 );
 const handle = createThemeHandler(cfg, {

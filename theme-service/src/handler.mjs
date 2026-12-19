@@ -39,7 +39,10 @@ export function loadConfig(env, readFile = () => "") {
     agent: {
       url: clean(env.LIBRECHAT_URL).replace(/\/$/, ""),
       apiKey: secret("LIBRECHAT_API_KEY"),
-      agentId: clean(env.LIBRECHAT_AGENT_ID),
+      // Standard LibreChat Agents API; für Tests z. B. Mistral oder vLLM/Ollama (/v1/chat/completions)
+      path: clean(env.LLM_API_PATH) || "/api/agents/v1/chat/completions",
+      // LLM_MODEL hat Vorrang; bei LibreChat die Agent-ID
+      model: clean(env.LLM_MODEL) || clean(env.LIBRECHAT_AGENT_ID),
       timeoutMs: Number(env.LIBRECHAT_TIMEOUT_MS ?? 60000),
     },
     forgejo: {
@@ -72,7 +75,7 @@ export function loadConfig(env, readFile = () => "") {
   const missing = [
     ["LIBRECHAT_URL", cfg.agent.url],
     ["LIBRECHAT_API_KEY", cfg.agent.apiKey],
-    ["LIBRECHAT_AGENT_ID", cfg.agent.agentId],
+    ["LIBRECHAT_AGENT_ID oder LLM_MODEL", cfg.agent.model],
     ["FORGEJO_URL", cfg.forgejo.url],
     ["FORGEJO_REPO", cfg.forgejo.repo],
     ["FORGEJO_TOKEN", cfg.forgejo.token],
@@ -88,6 +91,8 @@ export function loadConfig(env, readFile = () => "") {
   if (cfg.gatewayToken.length < 32) throw new Error("THEME_GATEWAY_TOKEN muss mindestens 32 Zeichen haben");
   if (!/^[\w.-]+\/[\w.-]+$/.test(cfg.forgejo.repo)) throw new Error("FORGEJO_REPO muss owner/repo sein");
   if (!cfg.themeDir.includes("{slug}")) throw new Error("THEME_DIR muss {slug} enthalten");
+  if (!/^\/[A-Za-z0-9._~/-]*$/.test(cfg.agent.path) || cfg.agent.path.includes("..") || cfg.agent.path.includes("//"))
+    throw new Error("LLM_API_PATH muss mit / beginnen und darf nur einen Pfad enthalten");
   return cfg;
 }
 

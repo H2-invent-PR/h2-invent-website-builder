@@ -80,7 +80,7 @@ const COMPLETE = {
   firewallConfigured: true,
 };
 
-function setup(opts: { access?: object; agentText?: string; mailFails?: boolean } = {}) {
+function setup(opts: { access?: object; agentText?: string; mailFails?: boolean; env?: Record<string, string> } = {}) {
   const access = opts.access ?? {
     themes: {
       [`kunde-${SECRET.toLowerCase()}`]: { emails: ["anna@kunde.example"], domains: [] },
@@ -113,13 +113,15 @@ function setup(opts: { access?: object; agentText?: string; mailFails?: boolean 
     }),
   };
   const agentBodies: string[] = [];
-  const fetchFn = vi.fn(async (_url: string, init: any) => {
+  const agentUrls: string[] = [];
+  const fetchFn = vi.fn(async (url: string, init: any) => {
+    agentUrls.push(String(url));
     agentBodies.push(String(init.body));
     return new Response(JSON.stringify({ choices: [{ message: { content: opts.agentText ?? "Danke!" } }] }), {
       status: 200,
     });
   }) as unknown as typeof fetch;
-  const handle = createThemeHandler(loadConfig(ENV), {
+  const handle = createThemeHandler(loadConfig({ ...ENV, ...opts.env }), {
     fetch: fetchFn,
     forgejo,
     mailer,
@@ -131,7 +133,7 @@ function setup(opts: { access?: object; agentText?: string; mailFails?: boolean 
     ...(email ? { "x-auth-request-email": email } : {}),
     "x-theme-gateway": token,
   });
-  return { handle, forgejo, mailer, mails, agentBodies, headers };
+  return { handle, forgejo, mailer, mails, agentBodies, agentUrls, headers };
 }
 
 describe("Felder prüfen", () => {
@@ -234,6 +236,24 @@ describe("Konfiguration", () => {
     expect(() => loadConfig({ ...ENV, THEME_GATEWAY_TOKEN: "kurz" })).toThrow(/32 Zeichen/);
     expect(() => loadConfig({ ...ENV, THEME_DIR: "themes" })).toThrow(/slug/);
   });
+
+  it("KI-Schnittstelle: LibreChat als Standard, LLM_API_PATH und LLM_MODEL für andere Anbieter", () => {
+    const std = loadConfig(ENV).agent;
+    expect(std.path).toBe("/api/agents/v1/chat/completions");
+    expect(std.model).toBe("agent_test");
+    expect(loadConfig({ ...ENV, LLM_API_PATH: "" }).agent.path).toBe("/api/agents/v1/chat/completions");
+    const mistral = loadConfig({
+      ...ENV,
+      LIBRECHAT_AGENT_ID: "",
+      LLM_API_PATH: "/v1/chat/completions",
+      LLM_MODEL: "mistral-small-latest",
+    }).agent;
+    expect(mistral.path).toBe("/v1/chat/completions");
+    expect(mistral.model).toBe("mistral-small-latest");
+    expect(() => loadConfig({ ...ENV, LIBRECHAT_AGENT_ID: "" })).toThrow(/LLM_MODEL/);
+    for (const bad of ["v1/chat", "//evil.test/v1", "/v1/../x", "/v1?x=1", "https://evil.test/v1"])
+      expect(() => loadConfig({ ...ENV, LLM_API_PATH: bad })).toThrow(/LLM_API_PATH/);
+  });
 });
 
 describe("Theme-Service", () => {
@@ -270,7 +290,7 @@ describe("Theme-Service", () => {
   });
 
   it("Chat übernimmt Angaben; weder Agent noch Browser sehen Repo-Inhalte", async () => {
-    const { handle, headers, agentBodies } = setup({
+    const { handle, headers, agentBodies, agentUrls } = setup({
       agentText: 'Danke.\n[[theme]]\n{"organisation":"Musterstadt","colors.primary":"rot"}',
     });
     const r = await handle({
@@ -291,6 +311,7 @@ describe("Theme-Service", () => {
     expect(r.body.permission).toBe("ok");
     const sent = JSON.parse(agentBodies[0]!);
     expect(sent.model).toBe("agent_test");
+    expect(agentUrls[0]).toBe("https://librechat.test/api/agents/v1/chat/completions");
     expect(sent.messages[0].role).toBe("system");
     expect(sent.messages.at(-1)).toEqual({ role: "user", content: "Wir sind Musterstadt, Farbe rot" });
     for (const text of [agentBodies.join(""), JSON.stringify(r.body)]) expect(text.toUpperCase()).not.toContain(SECRET);
@@ -397,5 +418,26 @@ describe("Oberfläche und Dienst passen zusammen", () => {
     const service = FIELDS.filter((f) => !f.ui).map((f) => ({ key: f.key, label: f.label, required: !!f.required }));
     const ui = THEME_FIELDS.map((f) => ({ key: f.key, label: f.label, required: !!f.required }));
     expect(ui).toEqual(service);
+  });
+});
+
+describe("Theme-Service mit anderer KI-Schnittstelle", () => {
+  it("ruft bei LLM_API_PATH und LLM_MODEL den angegebenen Endpunkt mit dem Modell auf", async () => {
+    const { handle, headers, agentUrls, agentBodies } = setup({
+      env: {
+        LIBRECHAT_URL: "https://api.mistral.test/",
+        LLM_API_PATH: "/v1/chat/completions",
+        LLM_MODEL: "mistral-small-latest",
+      },
+    });
+    const r = await handle({
+      method: "POST",
+      path: "/api/theme/chat",
+      headers: headers("anna@kunde.example"),
+      body: JSON.stringify({ messages: [{ role: "user", content: "Hallo" }] }),
+    });
+    expect(r.status).toBe(200);
+    expect(agentUrls[0]).toBe("https://api.mistral.test/v1/chat/completions");
+    expect(JSON.parse(agentBodies[0]!).model).toBe("mistral-small-latest");
   });
 });

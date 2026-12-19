@@ -34,6 +34,8 @@ Browser ──► nginx ──auth_request──► oauth2-proxy ──► Keycl
 | `LIBRECHAT_URL`                                                       | z. B. `https://chat.h2-invent.intern`                                                       |
 | `LIBRECHAT_API_KEY`                                                   | Secret: Agent-API-Schlüssel (siehe unten)                                                   |
 | `LIBRECHAT_AGENT_ID`                                                  | ID des Agenten (`agent_…`, im Agent-Builder unter Advanced Settings)                        |
+| `LLM_API_PATH`                                                        | leer lassen für LibreChat (Standard `/api/agents/v1/chat/completions`); siehe unten         |
+| `LLM_MODEL`                                                           | leer lassen für LibreChat (dann gilt `LIBRECHAT_AGENT_ID`); sonst Modellname                |
 | `FORGEJO_URL`, `FORGEJO_REPO`                                         | z. B. `https://git.h2-invent.intern`, `h2/meetling-themes`                                  |
 | `FORGEJO_TOKEN`                                                       | Secret: Token des Bot-Benutzers, nur `write:repository`, nur für dieses Repo                |
 | `FORGEJO_BASE_BRANCH`                                                 | Standard `main`                                                                             |
@@ -87,6 +89,21 @@ Der Dienst ruft `POST /api/agents/v1/chat/completions` auf und schickt als erste
 
 Die Agents API ist laut LibreChat noch Beta; Formate können sich ändern. Die Antwort wird nur als Text plus
 `[[theme]]`-Block ausgewertet, ohne LibreChat-spezifische Felder.
+
+## Andere KI-Schnittstelle (Tests)
+
+Der Dienst spricht das OpenAI-Chat-Format (`messages` mit System-Rolle, Antwort in `choices[0].message.content`).
+Ohne Codeänderung lässt sich deshalb statt LibreChat auch ein anderer Anbieter nutzen:
+
+| Ziel                      | `LIBRECHAT_URL`          | `LLM_API_PATH`         | `LLM_MODEL`                  |
+| ------------------------- | ------------------------ | ---------------------- | ---------------------------- |
+| LibreChat-Agent (Betrieb) | `https://<librechat>`    | leer                   | leer (`LIBRECHAT_AGENT_ID`)  |
+| Mistral (nur Tests)       | `https://api.mistral.ai` | `/v1/chat/completions` | z. B. `mistral-small-latest` |
+| vLLM / Ollama (lokal)     | `http://<host>:<port>`   | `/v1/chat/completions` | Modellname des Servers       |
+
+`LIBRECHAT_API_KEY` enthält dann den Schlüssel des jeweiligen Anbieters. Mistral ist ein externer Dienst: Dorthin
+gehen Gesprächsinhalt und Steuerkontext (mit E-Mail-Adresse), aber nie Repo-Daten. Nur mit Testkonten und einem
+eigenen Schlüssel mit Ausgabenlimit testen.
 
 ## Lokal testen
 

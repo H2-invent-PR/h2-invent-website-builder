@@ -29,6 +29,7 @@ spec:
           env:
             - { name: LIBRECHAT_URL, value: "https://<librechat>" }
             - { name: LIBRECHAT_AGENT_ID, value: "agent_<id>" }
+            # LLM_API_PATH und LLM_MODEL leer lassen = LibreChat Agents API (siehe docs/theme-konfigurator.md)
             - { name: FORGEJO_URL, value: "https://<forgejo>" }
             - { name: FORGEJO_REPO, value: "h2/meetling-themes" }
             - { name: SMTP_HOST, value: "<mailserver>" }

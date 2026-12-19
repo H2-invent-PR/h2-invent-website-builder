@@ -9,6 +9,8 @@
 #                                          kunde-test / kunde-test (nicht freigeschaltet)
 # Forgejo: http://localhost:3000 (h2admin / siehe setup.sh), Mails: http://localhost:8025 (Mailpit)
 # Statt LibreChat läuft ein Mock; für einen echten Agenten LIBRECHAT_URL, LIBRECHAT_AGENT_ID und den Schlüssel setzen.
+# Mistral-Test: LIBRECHAT_URL=https://api.mistral.ai, LLM_API_PATH=/v1/chat/completions,
+# LLM_MODEL=mistral-small-latest, LIBRECHAT_API_KEY=<Testschlüssel> (siehe docs/theme-konfigurator.md).
 # Alle Zugangsdaten hier sind Testwerte nur für die lokale Umgebung.
 # Pfade sind relativ zu deploy/dev/ (Verzeichnis der ersten Compose-Datei).
 
