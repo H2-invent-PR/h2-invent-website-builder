@@ -15,3 +15,9 @@ updates:
   - package-ecosystem: docker
     directory: /chat-proxy
     schedule: { interval: weekly }
+  - package-ecosystem: npm
+    directory: /theme-service
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /theme-service
+    schedule: { interval: weekly }

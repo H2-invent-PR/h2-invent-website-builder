@@ -1,0 +1,110 @@
+# Theme-Konfigurator
+
+Unter `/tools/konfigurator/` erfasst ein Assistent (LibreChat-Agent) im Gespräch die Angaben für ein Meetling-Theme.
+Der eigene Container `theme-service` prüft die Angaben, legt einen Pull Request im Theme-Repo auf Forgejo an und
+schickt E-Mails an die anfragende Person und an H2 invent.
+
+```
+Browser ──► nginx ──auth_request──► oauth2-proxy ──► Keycloak
+              │  X-Auth-Request-Email (bestätigt) + X-Theme-Gateway
+              ▼
+         theme-service ──► LibreChat-Agent (nur Angaben der Person, nie Repo-Inhalte)
+              │──────────► Forgejo: lesen von main, Branch + Pull Request (main geschützt)
+              └──────────► SMTP: Bestätigung an die Person, Info mit PR-Link an das Team
+```
+
+## Grundsätze
+
+| Regel                                       | Umsetzung                                                                                                                                                                                                                                                    |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| E-Mail-Adresse ist echt                     | Seite und API nur nach Anmeldung über oauth2-proxy (Keycloak). nginx übernimmt `X-Auth-Request-Email` aus oauth2-proxy und überschreibt einen mitgeschickten Header des Browsers. oauth2-proxy akzeptiert nur bestätigte E-Mail-Adressen.                    |
+| Nur nginx darf den Dienst fragen            | Jede Anfrage braucht `X-Theme-Gateway` mit `THEME_GATEWAY_TOKEN` (mindestens 32 Zeichen, nur nginx und Dienst kennen es). Zusätzlich NetworkPolicy.                                                                                                          |
+| Berechtigung prüft das System, nicht die KI | `zugriff.json` im Repo ordnet E-Mails oder Domains Themes zu. Der Dienst entscheidet vor jedem Gespräch und beim Absenden. Der Agent erfährt nur „berechtigt“, „Kürzel nötig“ oder „nicht berechtigt“.                                                       |
+| Nie Repo-Daten an den Chat                  | Zugriffsdatei, vorhandene Themes, Kürzel anderer Kunden und PR-Adressen gehen weder an den Agenten noch an den Browser. Die Mail an die Person enthält nur ihre eigenen Angaben. Tests: `tests/unit/theme-service.test.ts` (Markierung im simulierten Repo). |
+| `main` ist geschützt                        | Der Dienst schreibt nur auf neue Branches `theme/<kürzel>-<zeit>-<ref>` und öffnet einen Pull Request. Gemergt wird nur von Menschen.                                                                                                                        |
+| Die KI sendet nie ab                        | Logos, Einwilligungen und „Theme absenden“ sind Bedienelemente. Der Dienst prüft beim Absenden alles erneut.                                                                                                                                                 |
+| Strenge Prüfung                             | Farben nur als Hex, Adressen nur `https`, Support-Link `https` oder E-Mail, Textlängen begrenzt, Bilder nur PNG/JPEG ≤ 2 MB mit plausiblen Abmessungen.                                                                                                      |
+| Missbrauch                                  | nginx 30 Anfragen/Minute je IP; Dienst je E-Mail 15 Chat-Anfragen/Minute, 300/Tag, 5 Absendungen/Tag; gleiche Anfrage innerhalb von 10 Minuten nur einmal.                                                                                                   |
+
+## Konfiguration `theme-service`
+
+| Variable                                                              | Wert                                                                                        |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `THEME_GATEWAY_TOKEN`                                                 | Secret, ≥ 32 Zeichen, gleicher Wert in nginx (Website-Container)                            |
+| `LIBRECHAT_URL`                                                       | z. B. `https://chat.h2-invent.intern`                                                       |
+| `LIBRECHAT_API_KEY`                                                   | Secret: Agent-API-Schlüssel (siehe unten)                                                   |
+| `LIBRECHAT_AGENT_ID`                                                  | ID des Agenten (`agent_…`, im Agent-Builder unter Advanced Settings)                        |
+| `FORGEJO_URL`, `FORGEJO_REPO`                                         | z. B. `https://git.h2-invent.intern`, `h2/meetling-themes`                                  |
+| `FORGEJO_TOKEN`                                                       | Secret: Token des Bot-Benutzers, nur `write:repository`, nur für dieses Repo                |
+| `FORGEJO_BASE_BRANCH`                                                 | Standard `main`                                                                             |
+| `THEME_ACCESS_FILE`                                                   | Standard `zugriff.json` (auf `main`)                                                        |
+| `THEME_DIR`                                                           | Standard `themes/{slug}` (dort `theme.json`, `logo.png`, `favicon.png`, `favoriteLogo.png`) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` | Mailserver; ohne `SMTP_SECURE=true` wird STARTTLS verlangt                                  |
+| `MAIL_FROM`, `MAIL_TEAM`                                              | Absender, Empfänger bei H2 invent                                                           |
+| `SITE_URL`                                                            | Standard `https://h2-invent.com` (erlaubte Herkunft)                                        |
+
+Secrets gehen auch als Datei: `<NAME>_FILE` (z. B. `FORGEJO_TOKEN_FILE=/run/secrets/forgejo`).
+
+Im Website-Container: `THEME_SERVICE_UPSTREAM` (z. B. `theme-service:8082`) und `THEME_GATEWAY_TOKEN`.
+
+## Forgejo einrichten
+
+1. Bot-Benutzer anlegen, z. B. `theme-bot`. Er ist nur Mitarbeiter mit Schreibrecht im Theme-Repo.
+2. Für den Bot ein Token nur für dieses Repo mit `write:repository` erzeugen (Einstellungen → Anwendungen →
+   „Bestimmte Repositorys“). Jährlich erneuern.
+3. Branch-Schutz für `main`: kein direkter Push, Merge nur per Pull Request mit Freigabe.
+4. `zugriff.json` auf `main`:
+
+```json
+{
+  "themes": {
+    "musterstadt": { "emails": ["it@musterstadt.de"], "domains": [] },
+    "beispiel-gmbh": { "emails": [], "domains": ["beispiel.de"] }
+  }
+}
+```
+
+Domains gelten genau, ohne Subdomains. Darf eine Adresse mehrere Themes pflegen, fragt der Assistent nach dem
+Kürzel; der Dienst prüft es, ohne die erlaubten Kürzel zu nennen. Vorhandene `theme.json` wird beim Absenden
+zusammengeführt: neue Angaben überschreiben, alles andere bleibt.
+
+## LibreChat einrichten
+
+1. Remote Agents für die Rolle des Dienst-Benutzers freigeben (`interface.remoteAgents` bzw. Admin Panel).
+2. Eigenen Benutzer für den Dienst verwenden. Ein API-Schlüssel handelt als dieser Benutzer.
+3. Beim Agenten „Remote Access“ für diesen Benutzer aktivieren. Freigabe im Chat oder öffentliches Teilen reicht
+   für die API nicht.
+4. Schlüssel anlegen (Einstellungen → Data & Privacy → Agent API Keys) mit Ablaufdatum, als `LIBRECHAT_API_KEY`.
+5. Der Agent bekommt keine Werkzeuge mit Zugriff auf Forgejo, Mail oder Dateien.
+
+Der Dienst ruft `POST /api/agents/v1/chat/completions` auf und schickt als erste Nachricht einen Systemkontext
+(Felder, bisherige Angaben, fehlende Angaben, Berechtigung). Empfohlene Anweisungen für den Agenten:
+
+> Du hilfst beim Erfassen eines Meetling-Themes. Halte dich an den Systemkontext. Antworte auf Deutsch, kurz, mit
+> höchstens zwei Fragen. Erfinde keine Werte. Wenn die Person Angaben macht, hänge am Ende eine Zeile `[[theme]]`
+> und darunter ein JSON-Objekt nur mit neuen oder geänderten Feldern an (Schlüssel wie im Systemkontext). Frage nie
+> nach der E-Mail-Adresse und behaupte nie, etwas sei abgesendet.
+
+Die Agents API ist laut LibreChat noch Beta; Formate können sich ändern. Die Antwort wird nur als Text plus
+`[[theme]]`-Block ausgewertet, ohne LibreChat-spezifische Felder.
+
+## Lokal testen
+
+```bash
+npm run build && (cd theme-service && npm ci)
+C="docker compose -f deploy/dev/docker-compose.yml -f deploy/dev/theme/docker-compose.yml"
+$C up -d keycloak oauth2-proxy forgejo mailpit librechat-mock
+sh deploy/dev/theme/setup.sh
+$C up -d theme-service website
+```
+
+`http://localhost:8080/tools/konfigurator/`: `partner-test` ist für das Theme `musterstadt` freigeschaltet,
+`kunde-test` nicht. Forgejo auf Port 3000, Mails in Mailpit auf Port 8025. Statt LibreChat läuft ein Mock
+(`deploy/dev/theme/mock-librechat.mjs`), der Zeilen `feld: wert` übernimmt und jede Anfrage in
+`deploy/dev/theme/logs/requests.jsonl` protokolliert.
+
+## Datenschutz
+
+Verarbeitet werden E-Mail-Adresse (aus Keycloak), optional Name und Telefonnummer sowie die Theme-Angaben.
+Der LibreChat-Agent läuft lokal. Die Datenschutzerklärung (Content-Repo) muss den Konfigurator, Zweck, Empfänger
+(H2 invent) und Speicherdauer nennen.

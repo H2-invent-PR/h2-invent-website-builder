@@ -1,0 +1,74 @@
+# Beispiel: Theme-Service als eigener Deployment + Service. Nur Pods der Website dürfen ihn erreichen.
+# Secrets anlegen:
+#   kubectl create secret generic theme-service \
+#     --from-literal=gateway-token="$(openssl rand -hex 32)" \
+#     --from-literal=librechat-api-key='<Agent-API-Schlüssel>' \
+#     --from-literal=forgejo-token='<Token des Bot-Benutzers, nur write:repository>' \
+#     --from-literal=smtp-password='<SMTP-Passwort>'
+# Im Website-Container: THEME_SERVICE_UPSTREAM=theme-service:8082 und THEME_GATEWAY_TOKEN aus demselben Secret.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: theme-service
+spec:
+  replicas: 1 # Rate-Limits und Doppel-Schutz liegen im Speicher: eine Instanz
+  selector:
+    matchLabels: { app: theme-service }
+  template:
+    metadata:
+      labels: { app: theme-service }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: theme-service
+          image: reg.h2-invent.com/h2-invent-website/theme-service:<version>
+          ports: [{ containerPort: 8082, name: http }]
+          env:
+            - { name: LIBRECHAT_URL, value: "https://<librechat>" }
+            - { name: LIBRECHAT_AGENT_ID, value: "agent_<id>" }
+            - { name: FORGEJO_URL, value: "https://<forgejo>" }
+            - { name: FORGEJO_REPO, value: "h2/meetling-themes" }
+            - { name: SMTP_HOST, value: "<mailserver>" }
+            - { name: SMTP_USER, value: "themes@h2-invent.com" }
+            - { name: MAIL_FROM, value: "H2 invent Theme-Konfigurator <themes@h2-invent.com>" }
+            - { name: MAIL_TEAM, value: "<team>@h2-invent.com" }
+            - name: THEME_GATEWAY_TOKEN
+              valueFrom: { secretKeyRef: { name: theme-service, key: gateway-token } }
+            - name: LIBRECHAT_API_KEY
+              valueFrom: { secretKeyRef: { name: theme-service, key: librechat-api-key } }
+            - name: FORGEJO_TOKEN
+              valueFrom: { secretKeyRef: { name: theme-service, key: forgejo-token } }
+            - name: SMTP_PASSWORD
+              valueFrom: { secretKeyRef: { name: theme-service, key: smtp-password } }
+          readinessProbe: { httpGet: { path: /healthz, port: http } }
+          livenessProbe: { httpGet: { path: /healthz, port: http } }
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: theme-service
+spec:
+  selector: { app: theme-service }
+  ports: [{ port: 8082, targetPort: http }]
+---
+# Nur die Website (nginx) darf den Theme-Service erreichen
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: theme-service-nur-website
+spec:
+  podSelector: { matchLabels: { app: theme-service } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: website } } }]
+      ports: [{ port: 8082 }]

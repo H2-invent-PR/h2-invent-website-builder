@@ -84,6 +84,11 @@ Keycloak-Admin: <http://localhost:8180/admin> (`admin` / `admin`). `npm run buil
 `docker compose -f deploy/dev/docker-compose.yml restart website`. Alle Zugangsdaten dort sind Testwerte nur für die
 lokale Umgebung.
 
+## Theme-Konfigurator
+
+Eigener Container `theme-service` hinter nginx und oauth2-proxy, Seite `/tools/konfigurator/`. Einrichtung von
+Forgejo, LibreChat, SMTP und Kubernetes: [theme-konfigurator.md](theme-konfigurator.md).
+
 ## Releases
 
 - `release.yml` berechnet den Tag mit `H2-invent/action-compute-tag` (Preview bei offenem PR, final nach Merge).

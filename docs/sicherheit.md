@@ -27,6 +27,13 @@ und `X-Robots-Tag: noindex`.
 - Behobene Lücken (2026-12-15): Die Gruppe wurde aus `$uri` gelesen und war im `auth_request` leer, jede
   angemeldete Person kam in jeden Bereich. Über `/protect/a/../b/` kamen Mitglieder von `a` an Inhalte von `b`.
 
+## Theme-Konfigurator
+
+- Nur nach Anmeldung (oauth2-proxy). Die E-Mail-Adresse kommt aus oauth2-proxy, nginx überschreibt den Header des
+  Browsers. Der Theme-Service antwortet nur mit gültigem `X-Theme-Gateway` (Secret, nur nginx), dazu NetworkPolicy.
+- Berechtigung aus `zugriff.json` im Forgejo-Repo, geprüft im Dienst, nicht von der KI.
+- Keine Repo-Inhalte an Agent oder Browser; `main` nur per Pull Request. Details: [theme-konfigurator.md](theme-konfigurator.md).
+
 ## Inhalte als fremde Eingabe
 
 - Rohes HTML im Markdown wird nicht übernommen.
