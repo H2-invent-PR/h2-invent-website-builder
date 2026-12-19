@@ -2,14 +2,27 @@
 // Grundsätze:
 // - Die E-Mail-Adresse kommt nur von oauth2-proxy über nginx (Header X-Auth-Request-Email), nie vom Client.
 // - Inhalte aus dem Repo (Zugriffsdatei, vorhandene Themes, PR-Adressen) gehen nie an den Chat oder den Agenten.
+//   Einzige Ausnahme: der Fragenkatalog questions.json (nur Feldbeschreibungen, streng geprüft); die Oberfläche
+//   bekommt davon nur Schlüssel, Beschriftung und Pflicht, und nur für berechtigte Konten.
 // - Der Hauptbranch wird nie beschrieben: Änderungen nur auf neuen Branches mit Pull Request.
 import crypto from "node:crypto";
 import { allowedThemes, createAccessCache, resolveTheme } from "./access.mjs";
 import { askAgent, controlContext, parseAgentReply } from "./agent.mjs";
 import { ASSETS, checkImage } from "./images.mjs";
-import { EMAIL, applyPatch, buildTheme, cleanDraft, missingFields, summary } from "./schema.mjs";
+import { createQuestionsCache } from "./questions.mjs";
+import { EMAIL } from "./schema.mjs";
 
-export { FIELDS, applyPatch, buildTheme, cleanDraft, missingFields, validateField } from "./schema.mjs";
+export {
+  FIELDS,
+  applyPatch,
+  buildTheme,
+  cleanDraft,
+  createSchema,
+  missingFields,
+  parseQuestions,
+  validateField,
+} from "./schema.mjs";
+export { createQuestionsCache } from "./questions.mjs";
 export { controlContext, parseAgentReply } from "./agent.mjs";
 export { allowedThemes, parseAccess, resolveTheme } from "./access.mjs";
 export { checkImage, sniffImage } from "./images.mjs";
@@ -53,6 +66,7 @@ export function loadConfig(env, readFile = () => "") {
       timeoutMs: Number(env.FORGEJO_TIMEOUT_MS ?? 15000),
     },
     accessFile: clean(env.THEME_ACCESS_FILE) || "zugriff.json",
+    questionsFile: clean(env.THEME_QUESTIONS_FILE) || "questions.json",
     themeDir: clean(env.THEME_DIR) || "themes/{slug}",
     accessTtlMs: Number(env.THEME_ACCESS_TTL_MS ?? 60000),
     mail: {
@@ -152,6 +166,7 @@ export function createThemeHandler(cfg, deps) {
   const newId = deps.id ?? (() => crypto.randomBytes(4).toString("hex").toUpperCase());
   const limiter = createLimiter(now);
   const access = createAccessCache(deps.forgejo, cfg.accessFile, cfg.accessTtlMs, now);
+  const questions = createQuestionsCache(deps.forgejo, cfg.questionsFile, cfg.accessTtlMs, now, log);
   /** @type {Map<string, { at: number, reference: string }>} */
   const recentSubmits = new Map();
 
@@ -182,8 +197,10 @@ export function createThemeHandler(cfg, deps) {
     const email = identity(req);
     if (!email) return { status: 401, body: { error: "Nicht angemeldet" } };
     const p = await permissionFor(email, undefined);
-    // Bewusst ohne Kürzel oder andere Inhalte aus dem Repo
-    return { status: 200, body: { email, permission: p.permission } };
+    // Bewusst ohne Kürzel oder andere Inhalte aus dem Repo; Felder nur für berechtigte Konten
+    if (p.permission === "denied") return { status: 200, body: { email, permission: p.permission } };
+    const schema = await questions();
+    return { status: 200, body: { email, permission: p.permission, fields: schema.publicFields() } };
   }
 
   /** @param {Req} req @returns {Promise<Res>} */
@@ -204,15 +221,20 @@ export function createThemeHandler(cfg, deps) {
     }
     const messages = cleanMessages(body?.messages);
     if (!messages) return { status: 400, body: { error: "Ungültige Nachrichten" } };
+    const schema = await questions();
+    const { applyPatch, cleanDraft, missingFields } = schema;
     let draft = cleanDraft(body?.draft);
     const before = await permissionFor(email, /** @type {string | undefined} */ (draft.themeKey));
-    const context = controlContext({
-      email,
-      permission: before.permission,
-      draft,
-      missing: missingFields(draft, { needsThemeKey: before.permission === "needs-key" }),
-      errors: {},
-    });
+    const context = controlContext(
+      {
+        email,
+        permission: before.permission,
+        draft,
+        missing: missingFields(draft, { needsThemeKey: before.permission === "needs-key" }),
+        errors: {},
+      },
+      schema,
+    );
     let text;
     try {
       text = await askAgent(cfg.agent, messages, context, deps.fetch);
@@ -244,6 +266,7 @@ export function createThemeHandler(cfg, deps) {
         errors,
         permission: after.permission,
         complete: after.permission === "ok" && missing.length === 0,
+        ...(after.permission === "denied" ? {} : { fields: schema.publicFields() }),
       },
     };
   }
@@ -259,6 +282,8 @@ export function createThemeHandler(cfg, deps) {
     } catch {
       return { status: 400, body: { error: "Ungültiges JSON" } };
     }
+    const schema = await questions();
+    const { applyPatch, buildTheme, cleanDraft, missingFields, summary } = schema;
     const draft = applyPatch(
       cleanDraft(body?.draft),
       { screenshotConsent: body?.consent?.screenshot === true },

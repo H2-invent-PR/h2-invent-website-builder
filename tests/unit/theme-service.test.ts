@@ -15,9 +15,12 @@ import {
   resolveTheme,
   sniffImage,
   validateField,
+  createQuestionsCache,
+  createSchema,
+  parseQuestions,
   FIELDS,
 } from "../../theme-service/src/handler.mjs";
-import { THEME_FIELDS } from "@/lib/theme-fields";
+import defaultQuestions from "../../theme-service/questions.default.json";
 
 // Synthetische Testdaten. Die Markierung GEHEIM… steht nur im (simulierten) Repo und darf nie herausgehen.
 const TOKEN = "t".repeat(40);
@@ -80,7 +83,15 @@ const COMPLETE = {
   firewallConfigured: true,
 };
 
-function setup(opts: { access?: object; agentText?: string; mailFails?: boolean; env?: Record<string, string> } = {}) {
+function setup(
+  opts: {
+    access?: object;
+    agentText?: string;
+    mailFails?: boolean;
+    env?: Record<string, string>;
+    files?: Record<string, string>;
+  } = {},
+) {
   const access = opts.access ?? {
     themes: {
       [`kunde-${SECRET.toLowerCase()}`]: { emails: ["anna@kunde.example"], domains: [] },
@@ -96,6 +107,7 @@ function setup(opts: { access?: object; agentText?: string; mailFails?: boolean;
       internerHinweis: SECRET,
       assets: { logo: "logo.png" },
     }),
+    ...opts.files,
   };
   const forgejo = {
     getFile: vi.fn(async (p: string) => (files[p] ? { content: Buffer.from(files[p]), sha: "abc" } : null)),
@@ -279,7 +291,16 @@ describe("Theme-Service", () => {
       headers: headers("anna@kunde.example"),
       body: "",
     });
-    expect(r).toEqual({ status: 200, body: { email: "anna@kunde.example", permission: "ok" } });
+    expect(r.status).toBe(200);
+    expect(r.body.email).toBe("anna@kunde.example");
+    expect(r.body.permission).toBe("ok");
+    // Felder ohne Fragen, Hinweise oder Ziele in der theme.json
+    expect(r.body.fields.find((f: any) => f.key === "organisation")).toEqual({
+      key: "organisation",
+      label: "Name der Organisation",
+      required: true,
+    });
+    expect(JSON.stringify(r.body)).not.toMatch(/target|question|notes|screenshotConsent/);
     const denied = await handle({
       method: "GET",
       path: "/api/theme/session",
@@ -413,11 +434,165 @@ describe("Theme-Service", () => {
   });
 });
 
-describe("Oberfläche und Dienst passen zusammen", () => {
-  it("gleiche Felder, Beschriftungen und Pflichtangaben", () => {
-    const service = FIELDS.filter((f) => !f.ui).map((f) => ({ key: f.key, label: f.label, required: !!f.required }));
-    const ui = THEME_FIELDS.map((f) => ({ key: f.key, label: f.label, required: !!f.required }));
-    expect(ui).toEqual(service);
+// Synthetischer Fragenkatalog für Tests
+const CUSTOM = {
+  version: 1,
+  notes: ["Sprich die Person mit Sie an."],
+  fields: [
+    { key: "organisation", label: "Organisation", type: "text", required: true, target: "organisation" },
+    { key: "meetingUrl", label: "Meeting-Adresse", type: "url", required: true, target: "meetingUrl" },
+    { key: "imprint", label: "Impressum", type: "url", required: true, target: "footer.imprint" },
+    { key: "privacy", label: "Datenschutz", type: "url", required: true, target: "footer.privacy" },
+    { key: "colors.primary", label: "Primärfarbe", type: "color", required: true, target: "colors.primary" },
+    { key: "colors.secondary", label: "Sekundärfarbe", type: "color", required: true, target: "colors.secondary" },
+    { key: "firewallConfigured", label: "Firewall eingerichtet", type: "bool", required: true },
+    {
+      key: "welcome.text",
+      label: "Begrüßungstext",
+      type: "text",
+      max: 80,
+      target: "welcome.text",
+      question: "Welcher Begrüßungstext soll im Warteraum stehen?",
+    },
+    { key: "help.text", label: "Hilfe-Text", type: "text", target: "help.text", group: "help" },
+    { key: "help.url", label: "Hilfe-Link", type: "url", target: "help.url", group: "help" },
+  ],
+};
+
+describe("Fragenkatalog (questions.json)", () => {
+  it("Standardkatalog ist gültig und entspricht den eingebauten Feldern", () => {
+    const q = parseQuestions(defaultQuestions);
+    expect(FIELDS.filter((f) => !f.fixed).map((f) => f.key)).toEqual(q.fields.map((f) => f.key));
+    expect(FIELDS.map((f) => f.key)).toContain("themeKey");
+    expect(FIELDS.at(-1)?.key).toBe("screenshotConsent");
+  });
+
+  it("lehnt gefährliche oder widersprüchliche Kataloge ab", () => {
+    const base = (f: object) => ({ version: 1, fields: [{ key: "a", label: "A", type: "text", ...f }] });
+    for (const bad of [
+      null,
+      { version: 2, fields: [] },
+      { version: 1, fields: [] },
+      base({ key: "themeKey" }),
+      base({ key: "screenshotConsent" }),
+      base({ key: "a b" }),
+      base({ type: "html" }),
+      base({ type: "url", max: 10 }),
+      base({ max: 100000 }),
+      base({ target: "assets" }),
+      base({ target: "updatedAt.x" }),
+      base({ target: "x.__proto__" }),
+      base({ target: "../x" }),
+      base({ group: "g" }),
+      base({ label: "" }),
+      base({ question: "x".repeat(301) }),
+      base({ required: "ja" }),
+      {
+        version: 1,
+        fields: [
+          { key: "a", label: "A", type: "text", target: "x" },
+          { key: "b", label: "B", type: "text", target: "x.y" },
+        ],
+      },
+      { version: 1, fields: Array.from({ length: 61 }, (_, i) => ({ key: `f${i}`, label: "F", type: "text" })) },
+      { version: 1, notes: ["x".repeat(301)], fields: [{ key: "a", label: "A", type: "text" }] },
+    ])
+      expect(() => parseQuestions(bad)).toThrow(/questions\.json/);
+  });
+
+  it("übernimmt nur bekannte Eigenschaften", () => {
+    const q = parseQuestions({
+      version: 1,
+      geheim: SECRET,
+      fields: [{ key: "a", label: "A\u0000B", type: "text", intern: SECRET }],
+    });
+    expect(JSON.stringify(q)).not.toContain(SECRET);
+    expect(q.fields[0]).toEqual({ key: "a", label: "A B", type: "text" });
+  });
+
+  it("eigene Felder, Ziele und Gruppen bestimmen Prüfung und theme.json", () => {
+    const s = createSchema(parseQuestions(CUSTOM));
+    const { draft, errors } = s.applyPatch({}, { "welcome.text": "x".repeat(81), "help.text": "Hilfe" });
+    expect(errors["welcome.text"]).toMatch(/80/);
+    expect(s.missingFields(draft)).toContain("help.url");
+    const d = s.cleanDraft({
+      ...COMPLETE,
+      "welcome.text": "Willkommen",
+      "header.text": "nicht im Katalog",
+    });
+    expect(d["header.text"]).toBeUndefined();
+    const theme = s.buildTheme(null, d, {}, "2026-12-19T00:00:00.000Z");
+    expect(theme.welcome).toEqual({ text: "Willkommen" });
+    expect(theme.footer).toEqual({ imprint: COMPLETE.imprint, privacy: COMPLETE.privacy });
+    expect(theme).not.toHaveProperty("firewallConfigured");
+    expect(theme).not.toHaveProperty("header");
+    const ctx = controlContext({ email: "a@b.example", permission: "ok", draft: {}, missing: [], errors: {} }, s);
+    expect(ctx).toContain("Welcher Begrüßungstext soll im Warteraum stehen?");
+    expect(ctx).toContain("Sprich die Person mit Sie an.");
+    expect(ctx).toContain("help.text, help.url nur gemeinsam");
+  });
+
+  it("Zwischenspeicher: Standard ohne Datei, letzter gültiger Katalog bei Fehlern, Log ohne Inhalt", async () => {
+    let file: string | null = null;
+    let t = 0;
+    const logs: string[] = [];
+    const forgejo = { getFile: vi.fn(async () => (file === null ? null : { content: Buffer.from(file) })) };
+    const q = createQuestionsCache(
+      forgejo,
+      "questions.json",
+      1000,
+      () => t,
+      (m) => logs.push(m),
+    );
+    expect((await q()).fields.map((f) => f.key)).toContain("header.text");
+    file = JSON.stringify(CUSTOM);
+    t += 1001;
+    expect((await q()).fields.map((f) => f.key)).toContain("welcome.text");
+    file = `{ "version": 1, "fields": [ ${SECRET}`;
+    t += 1001;
+    expect((await q()).fields.map((f) => f.key)).toContain("welcome.text");
+    file = JSON.stringify({ version: 1, fields: [{ key: "themeKey", label: SECRET, type: "text" }] });
+    t += 1001;
+    expect((await q()).fields.map((f) => f.key)).toContain("welcome.text");
+    expect(logs).toHaveLength(2);
+    expect(logs.join("").toUpperCase()).not.toContain(SECRET);
+    await q();
+    expect(forgejo.getFile).toHaveBeenCalledTimes(4);
+  });
+
+  it("Dienst nutzt den Katalog aus dem Repo; nicht berechtigte Konten bekommen keine Felder", async () => {
+    const { handle, headers, agentBodies, forgejo } = setup({ files: { "questions.json": JSON.stringify(CUSTOM) } });
+    const s = await handle({
+      method: "GET",
+      path: "/api/theme/session",
+      headers: headers("anna@kunde.example"),
+      body: "",
+    });
+    expect(s.body.fields.map((f: any) => f.key)).toContain("welcome.text");
+    expect(JSON.stringify(s.body)).not.toContain("Warteraum");
+    const denied = await handle({
+      method: "GET",
+      path: "/api/theme/session",
+      headers: headers("fremd@andere.example"),
+      body: "",
+    });
+    expect(denied.body.fields).toBeUndefined();
+    await handle({
+      method: "POST",
+      path: "/api/theme/chat",
+      headers: headers("anna@kunde.example"),
+      body: JSON.stringify({ messages: [{ role: "user", content: "Hallo" }] }),
+    });
+    expect(JSON.parse(agentBodies[0]!).messages[0].content).toContain("Warteraum");
+    const r = await handle({
+      method: "POST",
+      path: "/api/theme/submit",
+      headers: headers("it@musterstadt.example"),
+      body: JSON.stringify({ draft: { ...COMPLETE, "welcome.text": "Hallo" }, consent: { privacy: true } }),
+    });
+    expect(r.body.ok).toBe(true);
+    const commit = forgejo.commitToNewBranch.mock.calls[0]![0] as any;
+    expect(JSON.parse(commit.files[0].content.toString()).welcome).toEqual({ text: "Hallo" });
   });
 });
 

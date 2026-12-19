@@ -134,8 +134,8 @@ jobs:
             -e THEME_GATEWAY_TOKEN=ci-gateway-token-ci-gateway-token-ci theme-service:ci
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8082/healthz && break; sleep 1; done
           test "$(docker exec theme id -u)" = "1000"
-          # Mehrstufiger Build: im finalen Image kein npm/npx, keine Lockfiles, nur Produktionspakete
+          # Mehrstufiger Build: im finalen Image kein npm/npx, keine Lockfiles, nur Produktionspakete und Standardfragen
           test -z "$(docker exec theme sh -c 'command -v npm npx || true')"
-          test "$(docker exec theme ls /app)" = "$(printf 'node_modules\nsrc')"
+          test "$(docker exec theme ls /app)" = "$(printf 'node_modules\nquestions.default.json\nsrc')"
           # Ohne Gateway-Token (also nicht über nginx) kein Zugriff, auch mit gefälschter E-Mail
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'x-auth-request-email: a@b.example' http://127.0.0.1:8082/api/theme/session)" = "401"

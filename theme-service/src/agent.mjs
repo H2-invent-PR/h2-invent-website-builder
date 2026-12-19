@@ -1,18 +1,35 @@
 // Gesprächsführung über einen LibreChat-Agenten (Agents API, OpenAI-kompatibel).
 // Der Agent bekommt nur die Angaben der anfragenden Person und den Bearbeitungsstand,
-// nie Inhalte aus dem Forgejo-Repo.
-import { FIELDS, labelOf } from "./schema.mjs";
+// nie Inhalte aus dem Forgejo-Repo. Einzige Ausnahme: der Fragenkatalog (questions.json), der nur
+// Feldbeschreibungen enthält und vorher streng geprüft wird.
+import { defaultSchema } from "./schema.mjs";
 
 export const PATCH_MARKER = "[[theme]]";
 
 /**
- * Steuerkontext für den Agenten. Enthält ausschließlich: Feldbeschreibungen, die bisherigen Angaben der Person,
- * fehlende Felder, Prüffehler und ob das Konto berechtigt ist.
+ * Steuerkontext für den Agenten. Enthält ausschließlich: Fragenkatalog (Feldbeschreibungen, Hinweise),
+ * die bisherigen Angaben der Person, fehlende Felder, Prüffehler und ob das Konto berechtigt ist.
  * @param {{ email: string, permission: "ok" | "needs-key" | "denied", draft: Record<string, string | boolean>, missing: string[], errors: Record<string, string> }} s
+ * @param {Pick<typeof defaultSchema, "fields" | "notes" | "labelOf">} [schema]
  */
-export function controlContext(s) {
-  const fields = FIELDS.filter((f) => !f.ui)
-    .map((f) => `- ${f.key}: ${f.label}${f.required ? " (Pflicht)" : ""}${f.help ? ` – ${f.help}` : ""}`)
+export function controlContext(s, schema = defaultSchema) {
+  const { labelOf } = schema;
+  const fields = schema.fields
+    .filter((f) => !f.ui)
+    .map(
+      (f) =>
+        `- ${f.key}: ${f.label}${f.required ? " (Pflicht)" : ""}${f.help ? ` – ${f.help}` : ""}` +
+        `${f.question ? ` – Frage: ${f.question}` : ""}`,
+    )
+    .join("\n");
+  const groups = [...new Set(schema.fields.map((f) => f.group).filter(Boolean))]
+    .map((g) =>
+      schema.fields
+        .filter((f) => f.group === g)
+        .map((f) => f.key)
+        .join(", "),
+    )
+    .map((keys) => `- ${keys} nur gemeinsam`)
     .join("\n");
   const values = Object.entries(s.draft)
     .map(([k, v]) => `- ${k}: ${typeof v === "boolean" ? (v ? "ja" : "nein") : v}`)
@@ -35,8 +52,10 @@ export function controlContext(s) {
     "Erfinde keine Werte. Übernimm nur, was die Person ausdrücklich angibt. Farben als Hex-Wert, Adressen vollständig mit https.",
     `Wenn die Person Angaben macht, hänge am Ende deiner Antwort eine eigene Zeile ${PATCH_MARKER} an und darunter ein JSON-Objekt nur mit den neuen oder geänderten Feldern, z. B.:`,
     `${PATCH_MARKER}\n{"organisation": "Musterstadt", "colors.primary": "#c8102e"}`,
-    "Erlaubte Felder:",
+    "Erlaubte Felder (in dieser Reihenfolge abfragen):",
     fields,
+    groups ? `Zusammengehörige Felder:\n${groups}` : "",
+    schema.notes.length ? `Hinweise:\n${schema.notes.map((n) => `- ${n}`).join("\n")}` : "",
     values ? `Bisherige Angaben:\n${values}` : "Bisher keine Angaben.",
     s.missing.length
       ? `Noch fehlende Pflichtangaben: ${s.missing.map(labelOf).join(", ")}`

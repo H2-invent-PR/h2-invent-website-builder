@@ -21,6 +21,7 @@ Browser ──► nginx ──auth_request──► oauth2-proxy ──► Keycl
 | Nur nginx darf den Dienst fragen            | Jede Anfrage braucht `X-Theme-Gateway` mit `THEME_GATEWAY_TOKEN` (mindestens 32 Zeichen, nur nginx und Dienst kennen es). Zusätzlich NetworkPolicy.                                                                                                          |
 | Berechtigung prüft das System, nicht die KI | `zugriff.json` im Repo ordnet E-Mails oder Domains Themes zu. Der Dienst entscheidet vor jedem Gespräch und beim Absenden. Der Agent erfährt nur „berechtigt“, „Kürzel nötig“ oder „nicht berechtigt“.                                                       |
 | Nie Repo-Daten an den Chat                  | Zugriffsdatei, vorhandene Themes, Kürzel anderer Kunden und PR-Adressen gehen weder an den Agenten noch an den Browser. Die Mail an die Person enthält nur ihre eigenen Angaben. Tests: `tests/unit/theme-service.test.ts` (Markierung im simulierten Repo). |
+| Ausnahme Fragenkatalog                      | `questions.json` enthält nur Feldbeschreibungen, keine Kundendaten. Nach strenger Prüfung gehen Beschriftungen, Fragen und Hinweise an den Agenten; der Browser bekommt nur Schlüssel, Beschriftung und Pflicht, und nur bei berechtigten Konten.            |
 | `main` ist geschützt                        | Der Dienst schreibt nur auf neue Branches `theme/<kürzel>-<zeit>-<ref>` und öffnet einen Pull Request. Gemergt wird nur von Menschen.                                                                                                                        |
 | Die KI sendet nie ab                        | Logos, Einwilligungen und „Theme absenden“ sind Bedienelemente. Der Dienst prüft beim Absenden alles erneut.                                                                                                                                                 |
 | Strenge Prüfung                             | Farben nur als Hex, Adressen nur `https`, Support-Link `https` oder E-Mail, Textlängen begrenzt, Bilder nur PNG/JPEG ≤ 2 MB mit plausiblen Abmessungen.                                                                                                      |
@@ -28,22 +29,23 @@ Browser ──► nginx ──auth_request──► oauth2-proxy ──► Keycl
 
 ## Konfiguration `theme-service`
 
-| Variable                                                              | Wert                                                                                        |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `THEME_GATEWAY_TOKEN`                                                 | Secret, ≥ 32 Zeichen, gleicher Wert in nginx (Website-Container)                            |
-| `LIBRECHAT_URL`                                                       | z. B. `https://chat.h2-invent.intern`                                                       |
-| `LIBRECHAT_API_KEY`                                                   | Secret: Agent-API-Schlüssel (siehe unten)                                                   |
-| `LIBRECHAT_AGENT_ID`                                                  | ID des Agenten (`agent_…`, im Agent-Builder unter Advanced Settings)                        |
-| `LLM_API_PATH`                                                        | leer lassen für LibreChat (Standard `/api/agents/v1/chat/completions`); siehe unten         |
-| `LLM_MODEL`                                                           | leer lassen für LibreChat (dann gilt `LIBRECHAT_AGENT_ID`); sonst Modellname                |
-| `FORGEJO_URL`, `FORGEJO_REPO`                                         | z. B. `https://git.h2-invent.intern`, `h2/meetling-themes`                                  |
-| `FORGEJO_TOKEN`                                                       | Secret: Token des Bot-Benutzers, nur `write:repository`, nur für dieses Repo                |
-| `FORGEJO_BASE_BRANCH`                                                 | Standard `main`                                                                             |
-| `THEME_ACCESS_FILE`                                                   | Standard `zugriff.json` (auf `main`)                                                        |
-| `THEME_DIR`                                                           | Standard `themes/{slug}` (dort `theme.json`, `logo.png`, `favicon.png`, `favoriteLogo.png`) |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` | Mailserver; ohne `SMTP_SECURE=true` wird STARTTLS verlangt                                  |
-| `MAIL_FROM`, `MAIL_TEAM`                                              | Absender, Empfänger bei H2 invent                                                           |
-| `SITE_URL`                                                            | Standard `https://h2-invent.com` (erlaubte Herkunft)                                        |
+| Variable                                                              | Wert                                                                                           |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `THEME_GATEWAY_TOKEN`                                                 | Secret, ≥ 32 Zeichen, gleicher Wert in nginx (Website-Container)                               |
+| `LIBRECHAT_URL`                                                       | z. B. `https://chat.h2-invent.intern`                                                          |
+| `LIBRECHAT_API_KEY`                                                   | Secret: Agent-API-Schlüssel (siehe unten)                                                      |
+| `LIBRECHAT_AGENT_ID`                                                  | ID des Agenten (`agent_…`, im Agent-Builder unter Advanced Settings)                           |
+| `LLM_API_PATH`                                                        | leer lassen für LibreChat (Standard `/api/agents/v1/chat/completions`); siehe unten            |
+| `LLM_MODEL`                                                           | leer lassen für LibreChat (dann gilt `LIBRECHAT_AGENT_ID`); sonst Modellname                   |
+| `FORGEJO_URL`, `FORGEJO_REPO`                                         | z. B. `https://git.h2-invent.intern`, `h2/meetling-themes`                                     |
+| `FORGEJO_TOKEN`                                                       | Secret: Token des Bot-Benutzers, nur `write:repository`, nur für dieses Repo                   |
+| `FORGEJO_BASE_BRANCH`                                                 | Standard `main`                                                                                |
+| `THEME_QUESTIONS_FILE`                                                | Standard `questions.json` (auf `main`); fehlt sie, gilt `questions.default.json` aus dem Image |
+| `THEME_ACCESS_FILE`                                                   | Standard `zugriff.json` (auf `main`)                                                           |
+| `THEME_DIR`                                                           | Standard `themes/{slug}` (dort `theme.json`, `logo.png`, `favicon.png`, `favoriteLogo.png`)    |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` | Mailserver; ohne `SMTP_SECURE=true` wird STARTTLS verlangt                                     |
+| `MAIL_FROM`, `MAIL_TEAM`                                              | Absender, Empfänger bei H2 invent                                                              |
+| `SITE_URL`                                                            | Standard `https://h2-invent.com` (erlaubte Herkunft)                                           |
 
 Secrets gehen auch als Datei: `<NAME>_FILE` (z. B. `FORGEJO_TOKEN_FILE=/run/secrets/forgejo`).
 
@@ -69,6 +71,70 @@ Im Website-Container: `THEME_SERVICE_UPSTREAM` (z. B. `theme-service:8082`) und 
 Domains gelten genau, ohne Subdomains. Darf eine Adresse mehrere Themes pflegen, fragt der Assistent nach dem
 Kürzel; der Dienst prüft es, ohne die erlaubten Kürzel zu nennen. Vorhandene `theme.json` wird beim Absenden
 zusammengeführt: neue Angaben überschreiben, alles andere bleibt.
+
+5. `questions.json` auf `main` (Fragenkatalog, siehe unten). Vorlage: `theme-service/questions.default.json`.
+
+## Fragenkatalog anpassen (`questions.json`)
+
+Welche Angaben der Assistent erfragt, wie sie geprüft werden und wo sie in der `theme.json` landen, steht in
+`questions.json` im Theme-Repo auf `main`. Änderungen laufen wie alles andere per Pull Request. Der Dienst liest
+die Datei spätestens nach einer Minute neu (`THEME_ACCESS_TTL_MS`).
+
+```json
+{
+  "version": 1,
+  "notes": ["Frage die Felder in der angegebenen Reihenfolge ab, Pflichtangaben zuerst."],
+  "fields": [
+    {
+      "key": "organisation",
+      "label": "Name der Organisation",
+      "type": "text",
+      "required": true,
+      "max": 100,
+      "target": "organisation",
+      "question": "Wie heißt Ihre Organisation?"
+    },
+    {
+      "key": "footerLink.text",
+      "label": "Footer-Link: Text",
+      "type": "text",
+      "target": "footer.link.text",
+      "group": "footerLink"
+    },
+    {
+      "key": "footerLink.url",
+      "label": "Footer-Link: URL",
+      "type": "url",
+      "target": "footer.link.url",
+      "group": "footerLink"
+    },
+    { "key": "firewallConfigured", "label": "Firewall eingerichtet", "type": "bool", "required": true }
+  ]
+}
+```
+
+| Eigenschaft        | Bedeutung                                                                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `key`              | Schlüssel im Entwurf, z. B. `header.color` (Buchstaben/Ziffern, bis 4 Ebenen)                                                      |
+| `label`            | Beschriftung in der Oberfläche, in Mails und im PR (bis 120 Zeichen)                                                               |
+| `type`             | `text`, `url` (nur https), `href` (https oder E-Mail), `color` (Hex), `bool`, `serverId`, `phone`, `slug`                          |
+| `required`         | Pflichtangabe                                                                                                                      |
+| `max`              | nur bei `text`: Höchstlänge (Standard 100, höchstens 500)                                                                          |
+| `question`, `help` | Formulierung bzw. Hinweis für den Assistenten (je bis 300 Zeichen)                                                                 |
+| `target`           | Pfad in der `theme.json`, z. B. `colors.badges.internal`. Ohne `target` landet die Angabe nur in PR und Mails (z. B. Kontaktdaten) |
+| `group`            | Felder mit gleicher Gruppe nur gemeinsam (ist eins gesetzt, werden alle verlangt)                                                  |
+| `notes`            | bis 10 allgemeine Hinweise für den Assistenten                                                                                     |
+
+Regeln, die der Dienst erzwingt:
+
+- Nur die Typen oben; Prüfregeln sind fest im Code. Neue Felder sind möglich, neue Prüfarten nicht.
+- `themeKey` (Kürzel) und `screenshotConsent` (Einwilligung) sind fest eingebaut und dürfen nicht vorkommen.
+- `target` darf nicht `schemaVersion`, `assets` oder `updatedAt` sein, und Ziele dürfen sich nicht überschneiden.
+- Höchstens 60 Felder, Datei höchstens 64 KB; unbekannte Eigenschaften werden ignoriert.
+- Ist die Datei ungültig oder Forgejo nicht erreichbar, bleibt der zuletzt gültige Katalog aktiv (sonst der
+  Standard). Das Log nennt nur den Fehler, nie den Inhalt.
+- Keine internen Notizen oder Kundendaten in `questions.json` schreiben: Beschriftungen, Fragen und Hinweise gehen
+  an den Assistenten.
 
 ## LibreChat einrichten
 

@@ -4,7 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChatText } from "./Chat";
 import { Arrow } from "./Icons";
-import { THEME_ASSETS, THEME_FIELDS, THEME_MAX_IMAGE_BYTES, themeLabel, type ThemeAssetKey } from "@/lib/theme-fields";
+import {
+  THEME_ASSETS,
+  THEME_MAX_IMAGE_BYTES,
+  themeLabel,
+  type ThemeAssetKey,
+  type ThemeField,
+} from "@/lib/theme-fields";
 
 type Msg = { role: "user" | "assistant"; text: string };
 type Draft = Record<string, string | boolean>;
@@ -49,6 +55,7 @@ async function api<T>(path: string, body?: unknown): Promise<{ status: number; d
 export function ThemeChat() {
   const [email, setEmail] = useState<string | null>(null);
   const [permission, setPermission] = useState<Permission | null>(null);
+  const [fields, setFields] = useState<ThemeField[]>([]);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [draft, setDraft] = useState<Draft>({});
   const [missing, setMissing] = useState<string[]>([]);
@@ -63,7 +70,7 @@ export function ThemeChat() {
   const list = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    api<{ email?: string; permission?: Permission; error?: string }>("/api/theme/session")
+    api<{ email?: string; permission?: Permission; fields?: ThemeField[]; error?: string }>("/api/theme/session")
       .then(({ status, data }) => {
         if (status !== 200 || !data.email || !data.permission) {
           setMsgs([{ role: "assistant", text: data.error ?? "Der Theme-Konfigurator ist gerade nicht erreichbar." }]);
@@ -71,7 +78,9 @@ export function ThemeChat() {
         }
         setEmail(data.email);
         setPermission(data.permission);
-        setMissing(THEME_FIELDS.filter((f) => f.required).map((f) => f.key));
+        const f = Array.isArray(data.fields) ? data.fields : [];
+        setFields(f);
+        setMissing(f.filter((x) => x.required).map((x) => x.key));
         setMsgs([
           {
             role: "assistant",
@@ -103,6 +112,7 @@ export function ThemeChat() {
         missing?: string[];
         errors?: Record<string, string>;
         permission?: Permission;
+        fields?: ThemeField[];
         error?: string;
       }>("/api/theme/chat", { messages: next.map((m) => ({ role: m.role, content: m.text })), draft });
       if (status !== 200 || !data.answer) throw new Error(data.error ?? "Keine Antwort");
@@ -111,6 +121,7 @@ export function ThemeChat() {
       if (data.missing) setMissing(data.missing);
       setErrors(data.errors ?? {});
       if (data.permission) setPermission(data.permission);
+      if (Array.isArray(data.fields)) setFields(data.fields);
     } catch (e) {
       setMsgs([...next, { role: "assistant", text: e instanceof Error ? e.message : "Fehler" }]);
     } finally {
@@ -154,7 +165,8 @@ export function ThemeChat() {
   };
 
   const ready = permission === "ok" && missing.length === 0 && privacy && !busy && !result?.ok;
-  const filled = THEME_FIELDS.filter((f) => draft[f.key] !== undefined);
+  const filled = fields.filter((f) => draft[f.key] !== undefined);
+  const label = (key: string) => themeLabel(fields, key);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -238,13 +250,13 @@ export function ThemeChat() {
             <ul className="mt-3 space-y-1 text-sm text-signal">
               {Object.entries(errors).map(([k, e]) => (
                 <li key={k}>
-                  {themeLabel(k)}: {e}
+                  {label(k)}: {e}
                 </li>
               ))}
             </ul>
           )}
           {permission !== "denied" && missing.length > 0 && (
-            <p className="mt-3 text-sm text-ink-2">Es fehlt noch: {missing.map(themeLabel).join(", ")}.</p>
+            <p className="mt-3 text-sm text-ink-2">Es fehlt noch: {missing.map(label).join(", ")}.</p>
           )}
         </div>
 

@@ -2,7 +2,7 @@
 # Richtet die lokale Forgejo-Instanz für den Theme-Konfigurator ein (nur Testwerte, nur lokal).
 # - Admin h2admin, Organisation h2, privates Repo h2/themes mit geschütztem main (kein direkter Push)
 # - Bot theme-bot mit Schreibrecht nur auf h2/themes und einem Token nur mit write:repository
-# - Testdaten: zugriff.json und ein vorhandenes Theme mit der Markierung GEHEIM-REPO-INHALT,
+# - Testdaten: zugriff.json, questions.json (Kopie von theme-service/questions.default.json) und ein vorhandenes Theme mit der Markierung GEHEIM-REPO-INHALT,
 #   die nie im Chat oder beim Agenten auftauchen darf
 set -eu
 C="docker compose -f deploy/dev/docker-compose.yml -f deploy/dev/theme/docker-compose.yml"
@@ -28,6 +28,7 @@ ZUGRIFF='{"themes":{"musterstadt":{"emails":["partner-test@example.org"],"domain
 THEME='{"organisation":"Alt","internerHinweis":"GEHEIM-REPO-INHALT","assets":{"logo":"logo.png"}}'
 api -X POST "$F/api/v1/repos/h2/themes/contents" -d "{\"branch\":\"main\",\"message\":\"Testdaten\",\"files\":[
   {\"operation\":\"create\",\"path\":\"zugriff.json\",\"content\":\"$(b64 "$ZUGRIFF")\"},
+  {\"operation\":\"create\",\"path\":\"questions.json\",\"content\":\"$(b64 "$(cat theme-service/questions.default.json)")\"},
   {\"operation\":\"create\",\"path\":\"themes/musterstadt/theme.json\",\"content\":\"$(b64 "$THEME")\"}]}" >/dev/null || true
 
 # main schützen: niemand darf direkt pushen, Änderungen nur per Pull Request
