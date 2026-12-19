@@ -289,6 +289,41 @@ export function createSchema(questions) {
   const labelOf = (key) => byKey.get(key)?.label ?? key;
 
   /**
+   * Antwort der Person direkt einem erfragten Pflichtfeld zuordnen, falls der Assistent keine Daten liefert.
+   * Bewusst vorsichtig: nur eindeutige Werte (Prüfregel des Feldes), keine Rückfragen oder Ablehnungen.
+   * @param {string} key
+   * @param {string} message
+   * @returns {string | boolean | undefined}
+   */
+  const guessValue = (key, message) => {
+    const f = byKey.get(key);
+    if (!f || f.ui) return undefined;
+    const t = message
+      .replace(CONTROL, " ")
+      .trim()
+      .replace(/[.!]+$/, "");
+    if (!t || t.length > 300 || t.includes("?")) return undefined;
+    if (f.type === "bool") {
+      const neg = /\b(nein|nö|nicht|kein|keine|noch nicht)\b/i.test(t);
+      if (/^(nein|nö)\b/i.test(t) || (neg && t.split(/\s+/).length <= 8)) return false;
+      if (/^(ja|jawohl|jep|korrekt|richtig|stimmt|genau|erledigt)\b/i.test(t)) return true;
+      if (/\b(eingerichtet|erledigt|konfiguriert|aktiviert|umgesetzt|vorhanden)\b/i.test(t)) return true;
+      return undefined;
+    }
+    if (f.type === "text") {
+      if (/^(nein|ja|ok|okay|danke|passt|weiter|egal|keine?)\b/i.test(t) || t.split(/\s+/).length > 12)
+        return undefined;
+    }
+    // Bei URLs, Farben usw. das erste passende Wort nehmen ("Die URL ist https://…")
+    const candidates = f.type === "text" ? [t] : [t, ...t.split(/[\s,;]+/)];
+    for (const c of candidates) {
+      const r = validateValue(f, c);
+      if (r.ok) return r.value;
+    }
+    return undefined;
+  };
+
+  /**
    * Baut die theme.json: vorhandene Datei aus dem Repo + neue Angaben (neue Angaben gewinnen).
    * Nur Felder mit `target` landen im Theme (z. B. nicht Kontaktdaten, Firewall-Angabe, Einwilligung).
    * @param {Record<string, unknown> | null} existing
@@ -334,6 +369,7 @@ export function createSchema(questions) {
     cleanDraft,
     missingFields,
     labelOf,
+    guessValue,
     buildTheme,
     summary,
     publicFields,

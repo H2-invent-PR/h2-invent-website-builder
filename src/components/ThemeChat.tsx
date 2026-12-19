@@ -12,7 +12,8 @@ import {
   type ThemeField,
 } from "@/lib/theme-fields";
 
-type Msg = { role: "user" | "assistant"; text: string };
+// local: Hinweise der Oberfläche (Fehler), gehen nicht an den Assistenten
+type Msg = { role: "user" | "assistant"; text: string; local?: boolean };
 type Draft = Record<string, string | boolean>;
 type Permission = "ok" | "needs-key" | "denied";
 type Asset = { name: string; data: string; preview: string };
@@ -59,6 +60,7 @@ export function ThemeChat() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [draft, setDraft] = useState<Draft>({});
   const [missing, setMissing] = useState<string[]>([]);
+  const [expect, setExpect] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -113,17 +115,24 @@ export function ThemeChat() {
         errors?: Record<string, string>;
         permission?: Permission;
         fields?: ThemeField[];
+        expect?: string | null;
         error?: string;
-      }>("/api/theme/chat", { messages: next.map((m) => ({ role: m.role, content: m.text })), draft });
-      if (status !== 200 || !data.answer) throw new Error(data.error ?? "Keine Antwort");
-      setMsgs([...next, { role: "assistant", text: data.answer }]);
+      }>("/api/theme/chat", {
+        messages: next.filter((m) => !m.local).map((m) => ({ role: m.role, content: m.text })),
+        draft,
+        expect,
+      });
+      if (status !== 200) throw new Error(data.error ?? "Der Assistent antwortet gerade nicht.");
+      // Angaben immer übernehmen, auch wenn der Assistent keinen Text liefert
       if (data.draft) setDraft(data.draft);
+      setMsgs([...next, { role: "assistant", text: data.answer?.trim() || "Danke, übernommen." }]);
       if (data.missing) setMissing(data.missing);
+      setExpect(typeof data.expect === "string" ? data.expect : null);
       setErrors(data.errors ?? {});
       if (data.permission) setPermission(data.permission);
       if (Array.isArray(data.fields)) setFields(data.fields);
     } catch (e) {
-      setMsgs([...next, { role: "assistant", text: e instanceof Error ? e.message : "Fehler" }]);
+      setMsgs([...next, { role: "assistant", text: e instanceof Error ? e.message : "Fehler", local: true }]);
     } finally {
       setBusy(false);
     }
@@ -165,6 +174,12 @@ export function ThemeChat() {
   };
 
   const ready = permission === "ok" && missing.length === 0 && privacy && !busy && !result?.ok;
+  // Warum „Theme absenden“ noch gesperrt ist
+  const blockers = [
+    permission === "needs-key" ? "Nennen Sie im Chat das Kürzel Ihres Themes." : "",
+    missing.length ? `Es fehlen noch Pflichtangaben: ${missing.map((k) => themeLabel(fields, k)).join(", ")}.` : "",
+    privacy ? "" : "Bitte bestätigen Sie die Datenschutzhinweise.",
+  ].filter(Boolean);
   const filled = fields.filter((f) => draft[f.key] !== undefined);
   const label = (key: string) => themeLabel(fields, key);
 
@@ -327,12 +342,20 @@ export function ThemeChat() {
             <div>
               <button
                 type="button"
-                className="arr btn btn-red inline-flex items-center gap-2"
+                className="arr btn btn-red inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
                 disabled={!ready}
+                aria-describedby={!ready && blockers.length ? "theme-submit-hint" : undefined}
                 onClick={() => void submit()}
               >
                 Theme absenden <Arrow />
               </button>
+              {!ready && !busy && !result?.ok && blockers.length > 0 && (
+                <ul id="theme-submit-hint" className="mt-3 space-y-1 text-sm text-ink-2">
+                  {blockers.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+              )}
               {result && (
                 <p className={`mt-3 text-[15px] ${result.ok ? "" : "text-signal"}`} role="status">
                   {result.text}
