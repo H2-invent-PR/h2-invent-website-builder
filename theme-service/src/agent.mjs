@@ -9,7 +9,7 @@ export const PATCH_MARKER = "[[theme]]";
 /**
  * Steuerkontext für den Agenten. Enthält ausschließlich: Fragenkatalog (Feldbeschreibungen, Hinweise),
  * die bisherigen Angaben der Person, fehlende Felder, Prüffehler und ob das Konto berechtigt ist.
- * @param {{ email: string, permission: "ok" | "needs-key" | "denied", draft: Record<string, string | boolean>, missing: string[], errors: Record<string, string> }} s
+ * @param {{ email: string, permission: "ok" | "needs-key" | "denied", draft: Record<string, string | boolean>, missing: string[], errors: Record<string, string>, ask?: string | null }} s
  * @param {Pick<typeof defaultSchema, "fields" | "notes" | "labelOf">} [schema]
  */
 export function controlContext(s, schema = defaultSchema) {
@@ -59,8 +59,13 @@ export function controlContext(s, schema = defaultSchema) {
     values ? `Bisherige Angaben:\n${values}` : "Bisher keine Angaben.",
     s.missing.length
       ? `Noch fehlende Pflichtangaben: ${s.missing.map(labelOf).join(", ")}`
-      : "Alle Pflichtangaben sind vorhanden. Bitte die Person, Logos hochzuladen (optional) und dann abzusenden.",
+      : "Alle Pflichtangaben sind vorhanden. Frage, ob die Person noch optionale Angaben machen möchte. " +
+        "Den Hinweis zum Abschluss (rechts bestätigen und absenden) ergänzt das System selbst, wiederhole ihn nicht.",
     errors ? `Diese Angaben waren ungültig und müssen neu erfragt werden:\n${errors}` : "",
+    s.ask && s.permission !== "denied"
+      ? `Frage als Nächstes genau nach diesem Feld: ${s.ask} (${labelOf(s.ask)})` +
+        `${schema.fields.find((f) => f.key === s.ask)?.question ? ` – z. B. „${schema.fields.find((f) => f.key === s.ask)?.question}“` : ""}`
+      : "",
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -115,13 +120,26 @@ export async function askAgent(cfg, messages, context, fetchFn) {
       }),
       signal: ctl.signal,
     });
-    if (!res.ok) throw new Error(`KI-Schnittstelle antwortet mit ${res.status}`);
+    if (!res.ok) {
+      // Grund aus der Fehlerantwort (gekürzt) fürs Log; enthält keine Repo-Daten
+      const body = await res.text().catch(() => "");
+      let reason = body;
+      try {
+        const j = JSON.parse(body);
+        reason = j?.error?.message ?? j?.message ?? j?.detail ?? j?.error ?? body;
+        if (typeof reason !== "string") reason = JSON.stringify(reason);
+      } catch {
+        /* kein JSON */
+      }
+      reason = reason.replace(/[\u0000-\u001f]+/g, " ").slice(0, 300);
+      throw new Error(`KI-Schnittstelle antwortet mit ${res.status}${reason ? `: ${reason}` : ""}`);
+    }
     const data = /** @type {any} */ (await res.json());
     const content = data?.choices?.[0]?.message?.content;
     const text = Array.isArray(content)
       ? content.map((/** @type {any} */ c) => (typeof c === "string" ? c : (c?.text ?? ""))).join("")
       : String(content ?? "");
-    if (!text.trim()) throw new Error("Leere Antwort von LibreChat");
+    if (!text.trim()) throw new Error("Leere Antwort der KI-Schnittstelle");
     return text;
   } finally {
     clearTimeout(timer);

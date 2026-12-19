@@ -90,6 +90,7 @@ function setup(
     mailFails?: boolean;
     env?: Record<string, string>;
     files?: Record<string, string>;
+    agentStatus?: number;
   } = {},
 ) {
   const access = opts.access ?? {
@@ -125,10 +126,13 @@ function setup(
     }),
   };
   const agentBodies: string[] = [];
+  const logs: string[] = [];
   const agentUrls: string[] = [];
   const fetchFn = vi.fn(async (url: string, init: any) => {
     agentUrls.push(String(url));
     agentBodies.push(String(init.body));
+    if (opts.agentStatus)
+      return new Response(JSON.stringify({ message: "Invalid model: ag_test" }), { status: opts.agentStatus });
     return new Response(JSON.stringify({ choices: [{ message: { content: opts.agentText ?? "Danke!" } }] }), {
       status: 200,
     });
@@ -138,14 +142,14 @@ function setup(
     forgejo,
     mailer,
     id: () => "ABCD1234",
-    log: () => {},
+    log: (m: string) => logs.push(m),
   });
   const headers = (email?: string, token = TOKEN) => ({
     "content-type": "application/json",
     ...(email ? { "x-auth-request-email": email } : {}),
     "x-theme-gateway": token,
   });
-  return { handle, forgejo, mailer, mails, agentBodies, agentUrls, headers };
+  return { handle, forgejo, mailer, mails, agentBodies, agentUrls, headers, logs };
 }
 
 describe("Felder prüfen", () => {
@@ -334,7 +338,8 @@ describe("Theme-Service", () => {
     expect(sent.model).toBe("agent_test");
     expect(agentUrls[0]).toBe("https://librechat.test/api/agents/v1/chat/completions");
     expect(sent.messages[0].role).toBe("system");
-    expect(sent.messages.at(-1)).toEqual({ role: "user", content: "Wir sind Musterstadt, Farbe rot" });
+    expect(sent.messages.at(-1).role).toBe("user");
+    expect(sent.messages.at(-1).content).toMatch(/^Wir sind Musterstadt, Farbe rot\n\n\(Hinweis des Systems/);
     for (const text of [agentBodies.join(""), JSON.stringify(r.body)]) expect(text.toUpperCase()).not.toContain(SECRET);
   });
 
@@ -614,5 +619,65 @@ describe("Theme-Service mit anderer KI-Schnittstelle", () => {
     expect(r.status).toBe(200);
     expect(agentUrls[0]).toBe("https://api.mistral.test/v1/chat/completions");
     expect(JSON.parse(agentBodies[0]!).model).toBe("mistral-small-latest");
+  });
+});
+
+describe("Gesprächsführung", () => {
+  const chat = (setupResult: ReturnType<typeof setup>, body: object, email = "anna@kunde.example") =>
+    setupResult.handle({
+      method: "POST",
+      path: "/api/theme/chat",
+      headers: setupResult.headers(email),
+      body: JSON.stringify(body),
+    });
+
+  it("nur Daten vom Assistenten: Antwort ist trotzdem nie leer und Angaben werden übernommen", async () => {
+    const s = setup({ agentText: '[[theme]]\n{"firewallConfigured": true}' });
+    const r = await chat(s, { messages: [{ role: "user", content: "Die Firewall ist eingerichtet" }] });
+    expect(r.body.draft.firewallConfigured).toBe(true);
+    expect(r.body.answer).toMatch(/übernommen: Firewall/);
+  });
+
+  it("erfragtes Pflichtfeld wird auch ohne Daten vom Assistenten übernommen, Ablehnungen nicht", async () => {
+    const s = setup({ agentText: "Danke!" });
+    const a = await chat(s, {
+      messages: [{ role: "user", content: "Die Firewall ist eingerichtet." }],
+      expect: "firewallConfigured",
+    });
+    expect(a.body.draft.firewallConfigured).toBe(true);
+    const b = await chat(s, {
+      messages: [{ role: "user", content: "Die URL ist https://meet.kunde.example" }],
+      expect: "meetingUrl",
+    });
+    expect(b.body.draft.meetingUrl).toBe("https://meet.kunde.example/");
+    const c = await chat(s, { messages: [{ role: "user", content: "nein das passt so" }], expect: "organisation" });
+    expect(c.body.draft.organisation).toBeUndefined();
+    const d = await chat(s, { messages: [{ role: "user", content: "Was meinen Sie?" }], expect: "organisation" });
+    expect(d.body.draft.organisation).toBeUndefined();
+    // Nur fehlende Felder: vorhandener Wert wird nicht überschrieben
+    const e = await chat(s, {
+      messages: [{ role: "user", content: "Neuer Name" }],
+      draft: { organisation: "Alt GmbH" },
+      expect: "organisation",
+    });
+    expect(e.body.draft.organisation).toBe("Alt GmbH");
+    expect(e.body.expect).toBe("meetingUrl");
+  });
+
+  it("vollständig: am Ende offene optionale Angaben und Hinweis zum Absenden", async () => {
+    const s = setup({ agentText: "Danke!" });
+    const r = await chat(s, { messages: [{ role: "user", content: "fertig" }], draft: COMPLETE });
+    expect(r.body.complete).toBe(true);
+    expect(r.body.expect).toBeNull();
+    expect(r.body.answer).toMatch(/Optional können Sie noch angeben: .*Header-Text/);
+    expect(r.body.answer).toMatch(/„Theme absenden“/);
+  });
+
+  it("Fehler der KI-Schnittstelle: 503 mit eigener Meldung, Grund im Log", async () => {
+    const s = setup({ agentStatus: 400 });
+    const r = await chat(s, { messages: [{ role: "user", content: "Hallo" }] });
+    expect(r.status).toBe(503);
+    expect(r.body.error).toMatch(/Assistent/);
+    expect(s.logs.join("\n")).toMatch(/400: Invalid model/);
   });
 });

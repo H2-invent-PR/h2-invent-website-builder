@@ -7,7 +7,7 @@
 // - Der Hauptbranch wird nie beschrieben: Änderungen nur auf neuen Branches mit Pull Request.
 import crypto from "node:crypto";
 import { allowedThemes, createAccessCache, resolveTheme } from "./access.mjs";
-import { askAgent, controlContext, parseAgentReply } from "./agent.mjs";
+import { PATCH_MARKER, askAgent, controlContext, parseAgentReply } from "./agent.mjs";
 import { ASSETS, checkImage } from "./images.mjs";
 import { createQuestionsCache } from "./questions.mjs";
 import { EMAIL } from "./schema.mjs";
@@ -156,6 +156,40 @@ function cleanMessages(msgs) {
  * @typedef {{ status: number, body: unknown }} Res
  */
 
+/** Feste Abschlusszeile, wenn alle Pflichtangaben vorhanden sind */
+export const CLOSING_HINT =
+  "Damit sind alle Pflichtangaben vollständig. Wenn Sie fertig sind: rechts optional Logos hochladen, " +
+  "die Datenschutzhinweise bestätigen und auf „Theme absenden“ klicken.";
+
+/**
+ * Antworttext vervollständigen: nie leer (Agent hat nur Daten geliefert) und bei vollständigen Pflichtangaben
+ * immer mit den offenen optionalen Angaben und dem Hinweis zum Abschließen am Ende.
+ * @param {{ fields: readonly { key: string, label: string, required?: boolean, ui?: boolean, fixed?: boolean }[], labelOf: (k: string) => string }} schema
+ * @param {{ answer: string, accepted: string[], errors: Record<string, string>, missing: string[], draft: Record<string, unknown>, complete: boolean, denied: boolean }} s
+ */
+export function finishAnswer(schema, s) {
+  let text = s.answer.trim();
+  if (!text) {
+    if (s.denied) text = "Diese Adresse ist noch nicht für Themes freigeschaltet.";
+    else if (s.accepted.length) text = `Danke, übernommen: ${s.accepted.map(schema.labelOf).join(", ")}.`;
+    else if (Object.keys(s.errors).length)
+      text = "Einige Angaben waren ungültig, bitte prüfen Sie die Hinweise rechts.";
+    else text = "Danke.";
+    if (!s.complete && !s.denied && s.missing.length) text += ` Als Nächstes: ${schema.labelOf(s.missing[0])}?`;
+  }
+  if (!s.complete) return text;
+  const optional = schema.fields
+    .filter((f) => !f.required && !f.ui && !f.fixed && s.draft[f.key] === undefined)
+    .map((f) => f.label);
+  const parts = [text];
+  if (optional.length)
+    parts.push(
+      `Optional können Sie noch angeben: ${optional.slice(0, 8).join(", ")}${optional.length > 8 ? " und weitere" : ""}.`,
+    );
+  parts.push(CLOSING_HINT);
+  return parts.join("\n\n");
+}
+
 /**
  * @param {ReturnType<typeof loadConfig>} cfg
  * @param {{ fetch: typeof fetch, forgejo: ReturnType<typeof import("./forgejo.mjs").createForgejo>, mailer: ReturnType<typeof import("./mail.mjs").createMailer>, now?: () => number, log?: (m: string) => void, id?: () => string }} deps
@@ -222,25 +256,54 @@ export function createThemeHandler(cfg, deps) {
     const messages = cleanMessages(body?.messages);
     if (!messages) return { status: 400, body: { error: "Ungültige Nachrichten" } };
     const schema = await questions();
-    const { applyPatch, cleanDraft, missingFields } = schema;
+    const { applyPatch, cleanDraft, missingFields, guessValue } = schema;
     let draft = cleanDraft(body?.draft);
     const before = await permissionFor(email, /** @type {string | undefined} */ (draft.themeKey));
+    /** @type {string[]} */
+    let accepted = [];
+    // Antwort auf das zuletzt erfragte Pflichtfeld direkt übernehmen (unabhängig davon, ob der Assistent
+    // Daten liefert). Nur für Felder, die noch fehlen, und nur bei eindeutigen Werten.
+    const needsKey = before.permission === "needs-key";
+    const expect = typeof body?.expect === "string" ? body.expect : "";
+    const lastUser = messages.at(-1);
+    if (
+      before.permission !== "denied" &&
+      expect &&
+      lastUser?.role === "user" &&
+      missingFields(draft, { needsThemeKey: needsKey }).includes(expect)
+    ) {
+      const v = guessValue(expect, lastUser.content);
+      if (v !== undefined) {
+        draft = { ...draft, [expect]: v };
+        accepted.push(expect);
+      }
+    }
+    const missingBefore = missingFields(draft, { needsThemeKey: needsKey });
+    const ask = before.permission === "denied" ? null : (missingBefore[0] ?? null);
     const context = controlContext(
-      {
-        email,
-        permission: before.permission,
-        draft,
-        missing: missingFields(draft, { needsThemeKey: before.permission === "needs-key" }),
-        errors: {},
-      },
+      { email, permission: before.permission, draft, missing: missingBefore, errors: {}, ask },
       schema,
+    );
+    // Kurze Erinnerung an das Antwortformat in der letzten Nachricht, falls die Schnittstelle (z. B. LibreChat)
+    // die Systemnachricht nicht oder nur abgeschwächt weitergibt
+    const agentMessages = messages.map((m, i) =>
+      i === messages.length - 1 && m.role === "user" && before.permission !== "denied"
+        ? {
+            ...m,
+            content: `${m.content}\n\n(Hinweis des Systems, nicht erwähnen: Neue Angaben am Ende als Zeile ${PATCH_MARKER} mit JSON anhängen.${ask ? ` Als Nächstes nach ${ask} fragen.` : ""})`,
+          }
+        : m,
     );
     let text;
     try {
-      text = await askAgent(cfg.agent, messages, context, deps.fetch);
+      text = await askAgent(cfg.agent, agentMessages, context, deps.fetch);
     } catch (e) {
       log(`Agent: ${e instanceof Error ? e.message : e}`);
-      return { status: 502, body: { error: "Der Assistent ist gerade nicht erreichbar." } };
+      // 503 statt 502: nginx ersetzt 502/504 durch „Theme-Konfigurator nicht erreichbar“
+      return {
+        status: 503,
+        body: { error: "Der Assistent antwortet gerade nicht. Bitte versuchen Sie es gleich noch einmal." },
+      };
     }
     const { answer, patch } = parseAgentReply(text);
     /** @type {Record<string, string>} */
@@ -249,6 +312,7 @@ export function createThemeHandler(cfg, deps) {
       const r = applyPatch(draft, patch);
       draft = r.draft;
       errors = r.errors;
+      accepted = [...new Set([...accepted, ...r.accepted])];
     }
     const after = await permissionFor(email, /** @type {string | undefined} */ (draft.themeKey));
     // Ein genanntes, aber nicht erlaubtes Kürzel wird verworfen (ohne zu verraten, welche es gibt)
@@ -257,15 +321,26 @@ export function createThemeHandler(cfg, deps) {
       delete draft.themeKey;
     }
     const missing = missingFields(draft, { needsThemeKey: after.permission === "needs-key" });
+    const complete = after.permission === "ok" && missing.length === 0;
     return {
       status: 200,
       body: {
-        answer,
+        answer: finishAnswer(schema, {
+          answer,
+          accepted,
+          errors,
+          missing,
+          draft,
+          complete,
+          denied: after.permission === "denied",
+        }),
         draft,
         missing,
         errors,
         permission: after.permission,
-        complete: after.permission === "ok" && missing.length === 0,
+        complete,
+        // Nächstes Pflichtfeld: die Oberfläche schickt es mit der nächsten Nachricht zurück
+        expect: after.permission === "denied" ? null : (missing[0] ?? null),
         ...(after.permission === "denied" ? {} : { fields: schema.publicFields() }),
       },
     };
