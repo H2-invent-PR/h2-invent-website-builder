@@ -121,6 +121,8 @@ jobs:
           docker run -d --name chat --read-only -e MISTRAL_API_KEY=ci-dummy -e MISTRAL_AGENT_ID=ag_ci -p 8081:8081 chat-proxy:ci
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8081/healthz && break; sleep 1; done
           test "$(docker exec chat id -u)" = "1000"
+          # Mehrstufiger Build: im finalen Image kein npm/npx
+          test -z "$(docker exec chat sh -c 'command -v npm npx || true')"
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'origin: https://boese.example' -H 'content-type: application/json' -d '{}' http://127.0.0.1:8081/api/chat)" = "403"
       - name: Theme-Service-Image bauen und prüfen
         run: |
@@ -132,5 +134,8 @@ jobs:
             -e THEME_GATEWAY_TOKEN=ci-gateway-token-ci-gateway-token-ci theme-service:ci
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8082/healthz && break; sleep 1; done
           test "$(docker exec theme id -u)" = "1000"
+          # Mehrstufiger Build: im finalen Image kein npm/npx, keine Lockfiles, nur Produktionspakete
+          test -z "$(docker exec theme sh -c 'command -v npm npx || true')"
+          test "$(docker exec theme ls /app)" = "$(printf 'node_modules\nsrc')"
           # Ohne Gateway-Token (also nicht über nginx) kein Zugriff, auch mit gefälschter E-Mail
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'x-auth-request-email: a@b.example' http://127.0.0.1:8082/api/theme/session)" = "401"

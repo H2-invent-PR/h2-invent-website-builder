@@ -48,6 +48,10 @@ und `X-Robots-Tag: noindex`.
 - `persist-credentials: false` bei jedem Checkout.
 - Security-Workflow: CodeQL, gitleaks (Image per Digest, ohne Netzwerk), `npm audit`, Dependency Review.
 - Images mit SBOM und Provenance.
+- Mehrstufige Dockerfiles: Build, Tests und `npm ci` laufen in eigenen Stufen. Das Website-Image enthält nur den
+  statischen Export, Chat-Proxy und Theme-Service nur Node, den Quellcode und Produktionspakete, ohne npm/npx (CI prüft das).
+- Keine Secrets als `ARG`/`ENV` im Dockerfile (`THEME_GATEWAY_TOKEN`, `BASIC_AUTH_*` nur zur Laufzeit;
+  leerer Standard über `docker/04-secret-defaults.envsh`).
 
 ## Datenschutz
 

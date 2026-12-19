@@ -36,7 +36,7 @@ services:
     ports: ["8025:8025"]
 
   librechat-mock:
-    image: node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
+    image: node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
     command: ["node", "/mock/mock-librechat.mjs"]
     environment:
       MOCK_API_KEY: librechat-lokal
@@ -48,7 +48,7 @@ services:
 
   theme-service:
     # Lokal ohne Image-Build: Quellcode und node_modules aus theme-service/ (vorher npm ci)
-    image: node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
+    image: node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
     working_dir: /app
     command: ["node", "src/server.mjs"]
     read_only: true
