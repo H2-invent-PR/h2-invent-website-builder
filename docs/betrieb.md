@@ -7,9 +7,9 @@ Healthcheck: `GET /healthz`. Das Dateisystem kann schreibgeschützt sein, dann b
 `/tmp` und `/etc/nginx/conf.d` ein beschreibbares Volume (emptyDir), weil die Konfiguration beim Start aus
 dem Template erzeugt wird.
 
-| Env-Variable            | Standard         | Zweck                                                   |
-| ----------------------- | ---------------- | ------------------------------------------------------- |
-| `OAUTH2_PROXY_UPSTREAM` | `127.0.0.1:4180` | oauth2-proxy (Sidecar oder Service), nur für `/protect` |
+| Env-Variable            | Standard         | Zweck                                                                                     |
+| ----------------------- | ---------------- | ----------------------------------------------------------------------------------------- |
+| `OAUTH2_PROXY_UPSTREAM` | `127.0.0.1:4180` | oauth2-proxy (Sidecar oder Service) für `/protect`, `/tools/konfigurator/`, `/api/theme/` |
 
 ## Geschützter Bereich mit Keycloak
 
@@ -31,35 +31,10 @@ Die Leiste oben im Bereich zeigt den angemeldeten Namen (`/oauth2/userinfo`) und
 (`/oauth2/sign_out?rd=/`). Mit `OAUTH2_PROXY_BACKEND_LOGOUT_URL` beendet oauth2-proxy dabei auch die Sitzung in
 Keycloak.
 
-### oauth2-proxy
+### oauth2-proxy und Keycloak
 
-Konfiguration: `deploy/oauth2-proxy/oauth2-proxy.cfg` (keycloak-oidc, PKCE, nur Auth-Antworten über
-`static://202`, Cookie `_h2_protect`, 8 Stunden, HttpOnly, SameSite=Lax). Umgebungsabhängige Werte als Env:
-
-| Env-Variable                      | Wert                                                                                        |
-| --------------------------------- | ------------------------------------------------------------------------------------------- |
-| `OAUTH2_PROXY_OIDC_ISSUER_URL`    | `https://<keycloak>/realms/<realm>`                                                         |
-| `OAUTH2_PROXY_CLIENT_ID`          | `h2-invent-website`                                                                         |
-| `OAUTH2_PROXY_REDIRECT_URL`       | `https://h2-invent.com/oauth2/callback`                                                     |
-| `OAUTH2_PROXY_BACKEND_LOGOUT_URL` | `https://<keycloak>/realms/<realm>/protocol/openid-connect/logout?id_token_hint={id_token}` |
-| `OAUTH2_PROXY_TRUSTED_PROXY_IPS`  | Sidecar: `127.0.0.1/32`                                                                     |
-| `OAUTH2_PROXY_CLIENT_SECRET`      | nur als Secret                                                                              |
-| `OAUTH2_PROXY_COOKIE_SECRET`      | nur als Secret, 32 Byte: `openssl rand -base64 32 \| tr -- '+/' '-_'`                       |
-
-Beispiele: `deploy/compose/docker-compose.yml` (eigener Dienst, `OAUTH2_PROXY_UPSTREAM=oauth2-proxy:4180`) und
-`deploy/kubernetes/website-mit-oauth2-proxy.yaml` (Sidecar, Standard `127.0.0.1:4180`). Image per Digest gepinnt
-(v7.15.6).
-
-### Keycloak-Client einrichten
-
-1. Client `h2-invent-website` anlegen: OpenID Connect, „Client authentication“ an (vertraulich), nur „Standard flow“.
-2. Valid redirect URIs: `https://h2-invent.com/oauth2/callback`; Valid post logout redirect URIs: `https://h2-invent.com/*`.
-3. Advanced → „Proof Key for Code Exchange Code Challenge Method“: `S256`.
-4. Client scopes → `h2-invent-website-dedicated` → Mapper „Group Membership“: Token Claim Name `groups`,
-   „Full group path“ aus, in ID-Token, Access-Token und Userinfo.
-5. Gruppen anlegen, die genau wie die Ordner im Content-Repo heißen (`protect/partner/` → Gruppe `partner`), und
-   Benutzer zuordnen. Benutzer brauchen eine bestätigte E-Mail-Adresse.
-6. Client-Secret (Tab „Credentials“) als `OAUTH2_PROXY_CLIENT_SECRET` hinterlegen.
+Schritt-für-Schritt-Anleitung (Keycloak-Client, Mapper, Secrets, Container, Varianten, Prüfen, Fehlersuche):
+[oauth2-proxy.md](oauth2-proxy.md).
 
 ### Lokal entwickeln
 

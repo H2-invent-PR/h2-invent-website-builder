@@ -1,5 +1,5 @@
 # Beispiel: Website mit oauth2-proxy als Sidecar (nginx erreicht ihn über 127.0.0.1:4180, Standard im Image).
-# Werte in <…> anpassen. Secret und ConfigMap anlegen:
+# Anleitung: docs/oauth2-proxy.md. Werte in <…> anpassen. Secret und ConfigMap anlegen:
 #   kubectl create secret generic website-oauth2-proxy \
 #     --from-literal=client-secret='<aus Keycloak>' \
 #     --from-literal=cookie-secret="$(openssl rand -base64 32 | tr -- '+/' '-_')"
@@ -27,6 +27,10 @@ spec:
           env:
             - { name: CHAT_PROXY_UPSTREAM, value: "website-chat:8081" }
             - { name: REAL_IP_FROM, value: "<Pod-Netz des Ingress>" }
+            # Theme-Konfigurator (eigener Dienst, siehe deploy/kubernetes/theme-service.yaml)
+            - { name: THEME_SERVICE_UPSTREAM, value: "theme-service:8082" }
+            - name: THEME_GATEWAY_TOKEN
+              valueFrom: { secretKeyRef: { name: theme-service, key: gateway-token } }
             # Optional für Test-/Vorschausysteme: Passwortschutz per Basic Auth und noindex
             # - { name: ROBOTS_NOINDEX, value: "true" }
             # - { name: BASIC_AUTH_USER, value: "vorschau" }

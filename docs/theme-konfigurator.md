@@ -13,6 +13,8 @@ Browser ──► nginx ──auth_request──► oauth2-proxy ──► Keycl
               └──────────► SMTP: Bestätigung an die Person, Info mit PR-Link an das Team
 ```
 
+Voraussetzung: oauth2-proxy und Keycloak wie in [oauth2-proxy.md](oauth2-proxy.md) eingerichtet.
+
 ## Grundsätze
 
 | Regel                                       | Umsetzung                                                                                                                                                                                                                                                    |
