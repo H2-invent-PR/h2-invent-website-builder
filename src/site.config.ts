@@ -124,6 +124,7 @@ export const RESERVED_PREFIXES = [
   "/protect/",
   "/zugriff-verweigert/",
   "/oauth2/",
+  "/tools/",
   "/loesungen/",
   "/img/",
   "/content/",

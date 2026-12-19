@@ -203,7 +203,7 @@ export async function exportForLlms({ out, content, siteUrl }) {
   for await (const f of walk(out)) {
     if (!f.endsWith("index.html")) continue;
     const href = `/${path.relative(out, path.dirname(f)).split(path.sep).join("/")}/`.replace(/^\/\/$/, "/");
-    if (docs.has(href) || /^\/(protect|suche|_not-found|404)\//.test(href)) continue;
+    if (docs.has(href) || /^\/(protect|suche|tools|_not-found|404)\//.test(href)) continue;
     docs.set(href, htmlToMarkdown(await fs.readFile(f, "utf8"), { siteUrl, href }));
   }
 

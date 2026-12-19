@@ -1,0 +1,74 @@
+# Lokale Testumgebung für den Theme-Konfigurator, zusammen mit deploy/dev/docker-compose.yml:
+#
+#   npm run build && (cd theme-service && npm ci)
+#   docker compose -f deploy/dev/docker-compose.yml -f deploy/dev/theme/docker-compose.yml up -d
+#   sh deploy/dev/theme/setup.sh        # Forgejo: Admin, Bot, Repo h2/themes mit geschütztem main, Token
+#   docker compose -f deploy/dev/docker-compose.yml -f deploy/dev/theme/docker-compose.yml up -d theme-service
+#
+# http://localhost:8080/tools/konfigurator/  Anmeldung partner-test / partner-test (freigeschaltet),
+#                                          kunde-test / kunde-test (nicht freigeschaltet)
+# Forgejo: http://localhost:3000 (h2admin / siehe setup.sh), Mails: http://localhost:8025 (Mailpit)
+# Statt LibreChat läuft ein Mock; für einen echten Agenten LIBRECHAT_URL, LIBRECHAT_AGENT_ID und den Schlüssel setzen.
+# Mistral-Test: LIBRECHAT_URL=https://api.mistral.ai, LLM_API_PATH=/v1/chat/completions,
+# LLM_MODEL=mistral-small-latest, LIBRECHAT_API_KEY=<Testschlüssel> (siehe docs/theme-konfigurator.md).
+# Alle Zugangsdaten hier sind Testwerte nur für die lokale Umgebung.
+# Pfade sind relativ zu deploy/dev/ (Verzeichnis der ersten Compose-Datei).
+
+services:
+  website:
+    environment:
+      THEME_SERVICE_UPSTREAM: theme-service:8082
+      THEME_GATEWAY_TOKEN: theme-gateway-lokal-lokal-lokal-lokal
+
+  forgejo:
+    # Forgejo 17.0.4 (Spiegel data.forgejo.org), per Digest gepinnt
+    image: data.forgejo.org/forgejo/forgejo@sha256:e48e91547a2d7dcfc32e667d27a5b168e3e38d08e8d242dcfdc3d945d725ea66
+    environment:
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__database__DB_TYPE: sqlite3
+      FORGEJO__server__ROOT_URL: http://localhost:3000/
+      FORGEJO__server__HTTP_PORT: "3000"
+      FORGEJO__service__DISABLE_REGISTRATION: "true"
+    ports: ["3000:3000"]
+
+  mailpit:
+    image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    ports: ["8025:8025"]
+
+  librechat-mock:
+    image: node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
+    command: ["node", "/mock/mock-librechat.mjs"]
+    environment:
+      MOCK_API_KEY: librechat-lokal
+      MOCK_LOG: /logs/requests.jsonl
+      MOCK_FIELDS: contact.name,contact.phone,themeKey,organisation,meetingUrl,serverId,header.text,header.color,support.text,support.href,footerLink.text,footerLink.url,imprint,privacy,colors.primary,colors.secondary,badges.organizer,badges.scheduling,badges.internal,phone.freeDialIn,phone.dedicatedDialIn,firewallConfigured
+    volumes:
+      - ./theme/mock-librechat.mjs:/mock/mock-librechat.mjs:ro
+      - ./theme/logs:/logs
+
+  theme-service:
+    # Lokal ohne Image-Build: Quellcode und node_modules aus theme-service/ (vorher npm ci)
+    image: node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
+    working_dir: /app
+    command: ["node", "src/server.mjs"]
+    read_only: true
+    user: node
+    volumes:
+      - ../../theme-service:/app:ro
+    env_file:
+      - path: ./theme/forgejo-token.env # von setup.sh erzeugt, nicht im Repo
+        required: false
+    environment:
+      SITE_URL: http://localhost:8080
+      THEME_GATEWAY_TOKEN: theme-gateway-lokal-lokal-lokal-lokal
+      LIBRECHAT_URL: http://librechat-mock:3080
+      LIBRECHAT_API_KEY: librechat-lokal
+      LIBRECHAT_AGENT_ID: agent_lokal
+      FORGEJO_URL: http://forgejo:3000
+      FORGEJO_REPO: h2/themes
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_REQUIRE_TLS: "false"
+      MAIL_FROM: Theme-Konfigurator <themes@h2-invent.test>
+      MAIL_TEAM: team@h2-invent.test
+    depends_on: [forgejo, mailpit, librechat-mock]
