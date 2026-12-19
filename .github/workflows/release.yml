@@ -23,6 +23,7 @@ env:
   REGISTRY: reg.h2-invent.com
   IMAGE: reg.h2-invent.com/h2-invent-website/nextjs
   CHAT_IMAGE: reg.h2-invent.com/h2-invent-website/chat-proxy
+  THEME_IMAGE: reg.h2-invent.com/h2-invent-website/theme-service
 
 jobs:
   release:
@@ -77,6 +78,7 @@ jobs:
           fi
           echo "tags=${tags}" >> "$GITHUB_OUTPUT"
           echo "chat_tags=${tags//${IMAGE}/${CHAT_IMAGE}}" >> "$GITHUB_OUTPUT"
+          echo "theme_tags=${tags//${IMAGE}/${THEME_IMAGE}}" >> "$GITHUB_OUTPUT"
           echo "Image-Tags: ${tags}"
 
       # Content-Repo: geladen, sobald die Variable CONTENT_REPO gesetzt ist. Das Token ist optional
@@ -164,6 +166,17 @@ jobs:
           context: chat-proxy
           push: true
           tags: ${{ steps.meta.outputs.chat_tags }}
+          provenance: mode=max
+          sbom: true
+
+      # Theme-Service (Theme-Konfigurator) wie der Chat-Proxy nur bei Code-Änderungen
+      - name: Theme-Service bauen und pushen
+        if: ${{ steps.meta.outputs.skip != 'true' && github.event_name != 'repository_dispatch' }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: theme-service
+          push: true
+          tags: ${{ steps.meta.outputs.theme_tags }}
           provenance: mode=max
           sbom: true
 

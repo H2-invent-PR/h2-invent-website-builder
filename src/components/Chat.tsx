@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Arrow, Chat as ChatIcon, Close } from "./Icons";
 import { setConsent, useConsent } from "./Consent";
@@ -257,6 +258,9 @@ function QuestionButtons({
 
 export function ChatWidget() {
   const [open, setOpen] = useState(false);
+  // Auf Seiten mit eigenem Assistenten (Theme-Konfigurator) kein zweiter Chat
+  const path = usePathname();
+  if (path?.startsWith("/tools/")) return null;
   return (
     <>
       {open && (
@@ -345,7 +349,7 @@ function InlineNodes({ nodes }: { nodes: Inline[] }) {
 }
 
 /** Antwort des Assistenten: Markdown als Text formatiert, ohne HTML aus der Antwort zu übernehmen. */
-function ChatText({ text }: { text: string }) {
+export function ChatText({ text }: { text: string }) {
   const blocks = parseChatMarkdown(text);
   return (
     <div className="space-y-2">

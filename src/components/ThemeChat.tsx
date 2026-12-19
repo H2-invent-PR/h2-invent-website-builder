@@ -1,0 +1,335 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ChatText } from "./Chat";
+import { Arrow } from "./Icons";
+import { THEME_ASSETS, THEME_FIELDS, THEME_MAX_IMAGE_BYTES, themeLabel, type ThemeAssetKey } from "@/lib/theme-fields";
+
+type Msg = { role: "user" | "assistant"; text: string };
+type Draft = Record<string, string | boolean>;
+type Permission = "ok" | "needs-key" | "denied";
+type Asset = { name: string; data: string; preview: string };
+
+const SIGN_IN = "/oauth2/start?rd=%2Ftools%2Fkonfigurator%2F";
+
+/** Liest eine Datei als Base64 (ohne Data-URL-Präfix) und als Vorschau. */
+function readImage(file: File): Promise<Asset> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const url = String(r.result);
+      resolve({ name: file.name, data: url.slice(url.indexOf(",") + 1), preview: url });
+    };
+    r.onerror = () => reject(new Error("Datei konnte nicht gelesen werden"));
+    r.readAsDataURL(file);
+  });
+}
+
+async function api<T>(path: string, body?: unknown): Promise<{ status: number; data: T }> {
+  const res = await fetch(path, {
+    method: body === undefined ? "GET" : "POST",
+    credentials: "same-origin",
+    headers: body === undefined ? {} : { "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (res.status === 401) {
+    // Anmeldung über oauth2-proxy, keine Next-Seite
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = SIGN_IN;
+    throw new Error("Nicht angemeldet");
+  }
+  return { status: res.status, data: (await res.json().catch(() => ({}))) as T };
+}
+
+/**
+ * Theme-Konfigurator: Gespräch mit dem Assistenten (Theme-Service, LibreChat-Agent), Angaben-Übersicht,
+ * Uploads, Einwilligungen und Absenden. Die E-Mail-Adresse kommt aus der Anmeldung (oauth2-proxy).
+ */
+export function ThemeChat() {
+  const [email, setEmail] = useState<string | null>(null);
+  const [permission, setPermission] = useState<Permission | null>(null);
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [draft, setDraft] = useState<Draft>({});
+  const [missing, setMissing] = useState<string[]>([]);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [assets, setAssets] = useState<Partial<Record<ThemeAssetKey, Asset>>>({});
+  const [assetError, setAssetError] = useState("");
+  const [privacy, setPrivacy] = useState(false);
+  const [screenshot, setScreenshot] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    api<{ email?: string; permission?: Permission; error?: string }>("/api/theme/session")
+      .then(({ status, data }) => {
+        if (status !== 200 || !data.email || !data.permission) {
+          setMsgs([{ role: "assistant", text: data.error ?? "Der Theme-Konfigurator ist gerade nicht erreichbar." }]);
+          return;
+        }
+        setEmail(data.email);
+        setPermission(data.permission);
+        setMissing(THEME_FIELDS.filter((f) => f.required).map((f) => f.key));
+        setMsgs([
+          {
+            role: "assistant",
+            text:
+              data.permission === "denied"
+                ? `Sie sind als **${data.email}** angemeldet. Diese Adresse ist noch nicht für Themes freigeschaltet. Bitte wenden Sie sich an Ihre Ansprechperson bei H2 invent.`
+                : `Hallo! Ich nehme mit Ihnen die Angaben für Ihr Meetling-Theme auf. Sie sind als **${data.email}** angemeldet. Wie heißt Ihre Organisation, und unter welcher Adresse läuft Ihr Meetling?`,
+          },
+        ]);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
+  }, [msgs, busy]);
+
+  const send = async (text: string) => {
+    const q = text.trim();
+    if (!q || busy || permission === "denied") return;
+    const next: Msg[] = [...msgs, { role: "user", text: q }];
+    setMsgs(next);
+    setInput("");
+    setBusy(true);
+    try {
+      const { status, data } = await api<{
+        answer?: string;
+        draft?: Draft;
+        missing?: string[];
+        errors?: Record<string, string>;
+        permission?: Permission;
+        error?: string;
+      }>("/api/theme/chat", { messages: next.map((m) => ({ role: m.role, content: m.text })), draft });
+      if (status !== 200 || !data.answer) throw new Error(data.error ?? "Keine Antwort");
+      setMsgs([...next, { role: "assistant", text: data.answer }]);
+      if (data.draft) setDraft(data.draft);
+      if (data.missing) setMissing(data.missing);
+      setErrors(data.errors ?? {});
+      if (data.permission) setPermission(data.permission);
+    } catch (e) {
+      setMsgs([...next, { role: "assistant", text: e instanceof Error ? e.message : "Fehler" }]);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const pick = async (key: ThemeAssetKey, file: File | undefined) => {
+    setAssetError("");
+    if (!file) return;
+    if (!["image/png", "image/jpeg"].includes(file.type)) return setAssetError("Bitte PNG oder JPEG hochladen.");
+    if (file.size > THEME_MAX_IMAGE_BYTES) return setAssetError("Die Datei ist größer als 2 MB.");
+    try {
+      const a = await readImage(file);
+      setAssets((x) => ({ ...x, [key]: a }));
+    } catch {
+      setAssetError("Die Datei konnte nicht gelesen werden.");
+    }
+  };
+
+  const submit = async () => {
+    setBusy(true);
+    setResult(null);
+    try {
+      const { status, data } = await api<{ ok?: boolean; reference?: string; error?: string }>("/api/theme/submit", {
+        draft,
+        consent: { privacy, screenshot },
+        assets: Object.fromEntries(Object.entries(assets).map(([k, v]) => [k, v?.data])),
+      });
+      if (status === 200 && data.ok)
+        setResult({
+          ok: true,
+          text: `Vielen Dank! Ihre Anfrage ${data.reference} ist eingegangen. Sie erhalten eine Bestätigung an ${email}.`,
+        });
+      else setResult({ ok: false, text: data.error ?? "Das Absenden hat nicht geklappt." });
+    } catch {
+      setResult({ ok: false, text: "Das Absenden hat nicht geklappt." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const ready = permission === "ok" && missing.length === 0 && privacy && !busy && !result?.ok;
+  const filled = THEME_FIELDS.filter((f) => draft[f.key] !== undefined);
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <section
+        aria-label="Gespräch mit dem Assistenten"
+        className="flex min-h-[560px] flex-col border border-rule bg-paper"
+      >
+        <div ref={list} className="flex-1 space-y-4 overflow-y-auto p-5" aria-live="polite">
+          {msgs.map((m, i) => (
+            <div
+              key={i}
+              className={m.role === "user" ? "ml-10 bg-tint px-4 py-3" : "mr-10 border-l-2 border-signal px-4 py-1"}
+            >
+              {m.role === "assistant" ? <ChatText text={m.text} /> : <p className="whitespace-pre-line">{m.text}</p>}
+            </div>
+          ))}
+          {busy && <p className="text-sm text-ink-2">Der Assistent schreibt …</p>}
+        </div>
+        <form
+          className="flex gap-2 border-t border-rule p-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send(input);
+          }}
+        >
+          <label className="sr-only" htmlFor="theme-input">
+            Ihre Antwort
+          </label>
+          <textarea
+            id="theme-input"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter sendet, Umschalt+Enter macht eine neue Zeile
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void send(input);
+              }
+            }}
+            rows={2}
+            maxLength={2000}
+            disabled={busy || (permission !== "ok" && permission !== "needs-key")}
+            placeholder="Ihre Antwort …"
+            className="flex-1 resize-none border border-rule-2 bg-paper px-3 py-2 outline-none focus:border-ink"
+          />
+          <button type="submit" className="btn btn-red" disabled={busy || !input.trim()}>
+            Senden
+          </button>
+        </form>
+      </section>
+
+      <aside className="space-y-8" aria-label="Ihre Angaben">
+        <div>
+          <h2 className="text-xl font-bold">Ihre Angaben</h2>
+          {email && <p className="mt-1 text-sm text-ink-2">Angemeldet als {email}</p>}
+          {filled.length === 0 ? (
+            <p className="mt-3 text-[15px] text-ink-2">Noch keine Angaben.</p>
+          ) : (
+            <dl className="mt-3 space-y-2 text-[15px]">
+              {filled.map((f) => {
+                const v = draft[f.key];
+                return (
+                  <div key={f.key}>
+                    <dt className="text-sm text-ink-2">{f.label}</dt>
+                    <dd className="flex items-center gap-2 break-all">
+                      {typeof v === "string" && /^#[0-9a-f]{6}$/.test(v) && (
+                        <span
+                          aria-hidden
+                          className="inline-block size-4 border border-rule-2"
+                          style={{ background: v }}
+                        />
+                      )}
+                      {typeof v === "boolean" ? (v ? "ja" : "nein") : v}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          )}
+          {Object.keys(errors).length > 0 && (
+            <ul className="mt-3 space-y-1 text-sm text-signal">
+              {Object.entries(errors).map(([k, e]) => (
+                <li key={k}>
+                  {themeLabel(k)}: {e}
+                </li>
+              ))}
+            </ul>
+          )}
+          {permission !== "denied" && missing.length > 0 && (
+            <p className="mt-3 text-sm text-ink-2">Es fehlt noch: {missing.map(themeLabel).join(", ")}.</p>
+          )}
+        </div>
+
+        {permission !== "denied" && (
+          <>
+            <div>
+              <h2 className="text-xl font-bold">Logos (optional)</h2>
+              <p className="mt-1 text-sm text-ink-2">PNG oder JPEG, höchstens 2 MB.</p>
+              <div className="mt-3 space-y-3">
+                {THEME_ASSETS.map((a) => (
+                  <div key={a.key}>
+                    <label className="block text-sm font-semibold" htmlFor={`asset-${a.key}`}>
+                      {a.label}
+                    </label>
+                    <div className="mt-1 flex items-center gap-3">
+                      <input
+                        id={`asset-${a.key}`}
+                        type="file"
+                        accept="image/png,image/jpeg"
+                        onChange={(e) => void pick(a.key, e.target.files?.[0])}
+                        className="text-sm"
+                      />
+                      {assets[a.key] && (
+                        // Vorschau aus der lokal gelesenen Datei (data:-URL, von der CSP erlaubt)
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={assets[a.key]!.preview}
+                          alt={`Vorschau ${a.label}`}
+                          className="h-8 w-auto border border-rule"
+                        />
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {assetError && <p className="text-sm text-signal">{assetError}</p>}
+              </div>
+            </div>
+
+            <div className="space-y-3 text-[15px]">
+              <label className="flex gap-3">
+                <input
+                  type="checkbox"
+                  checked={privacy}
+                  onChange={(e) => setPrivacy(e.target.checked)}
+                  className="mt-1"
+                />
+                <span>
+                  Ich habe die{" "}
+                  <Link href="/datenschutz/" className="ul" target="_blank">
+                    Datenschutzhinweise
+                  </Link>{" "}
+                  gelesen. Meine Angaben werden zur Erstellung des Themes gespeichert.
+                </span>
+              </label>
+              <label className="flex gap-3">
+                <input
+                  type="checkbox"
+                  checked={screenshot}
+                  onChange={(e) => setScreenshot(e.target.checked)}
+                  className="mt-1"
+                />
+                <span>
+                  H2 invent darf einen Screenshot meines Meetlings zu Demonstrationszwecken verwenden (optional).
+                </span>
+              </label>
+            </div>
+
+            <div>
+              <button
+                type="button"
+                className="arr btn btn-red inline-flex items-center gap-2"
+                disabled={!ready}
+                onClick={() => void submit()}
+              >
+                Theme absenden <Arrow />
+              </button>
+              {result && (
+                <p className={`mt-3 text-[15px] ${result.ok ? "" : "text-signal"}`} role="status">
+                  {result.text}
+                </p>
+              )}
+            </div>
+          </>
+        )}
+      </aside>
+    </div>
+  );
+}

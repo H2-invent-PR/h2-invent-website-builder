@@ -1,0 +1,15 @@
+{
+  "name": "h2-invent-theme-service",
+  "private": true,
+  "type": "module",
+  "description": "Theme-Konfigurator: Gespräch über LibreChat-Agent, Pull Request in Forgejo, E-Mails",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.mjs"
+  },
+  "dependencies": {
+    "nodemailer": "10.6.8"
+  }
+}

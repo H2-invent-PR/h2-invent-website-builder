@@ -66,6 +66,8 @@ services:
     environment:
       OAUTH2_PROXY_UPSTREAM: oauth2-proxy:4180
       CHAT_PROXY_UPSTREAM: 127.0.0.1:8081 # kein Chat lokal, /api/chat antwortet mit 503
+      THEME_SERVICE_UPSTREAM: 127.0.0.1:8082 # Theme-Service: siehe deploy/dev/theme/docker-compose.yml
+      THEME_GATEWAY_TOKEN: ""
       REAL_IP_FROM: 127.0.0.1
       ROBOTS_NOINDEX: "true"
       # Passwortschutz testen: beide Werte setzen
