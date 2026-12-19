@@ -105,6 +105,21 @@ export function ThemeChat() {
   const [screenshot, setScreenshot] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const list = useRef<HTMLDivElement>(null);
+  const chatBox = useRef<HTMLElement>(null);
+  const [chatHeight, setChatHeight] = useState<number | null>(null);
+
+  // Chat so hoch, dass er beim Öffnen der Seite genau bis zum unteren Fensterrand reicht
+  useEffect(() => {
+    const fit = () => {
+      const el = chatBox.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      setChatHeight(Math.max(380, Math.floor(window.innerHeight - top - 16)));
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [permission]);
 
   useEffect(() => {
     api<{ email?: string; permission?: Permission; fields?: ThemeField[]; error?: string }>("/api/theme/session")
@@ -231,10 +246,12 @@ export function ThemeChat() {
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
-      {/* Feste Höhe, Verlauf scrollt innen; auf großen Bildschirmen bleibt der Chat beim Scrollen der Liste sichtbar */}
+      {/* Höhe = Fenster minus Kopfzeile und Seitenkopf: der Chat passt ohne Scrollen ganz ins Fenster, der Verlauf scrollt innen */}
       <section
         aria-label="Gespräch mit dem Assistenten"
-        className="flex h-[min(78vh,720px)] min-h-[420px] flex-col border border-rule bg-paper lg:sticky lg:top-24"
+        ref={chatBox}
+        style={chatHeight ? { height: chatHeight } : undefined}
+        className="flex h-[calc(100dvh-17rem)] min-h-[380px] flex-col border border-rule bg-paper lg:sticky lg:top-[5.5rem]"
       >
         <div ref={list} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5" aria-live="polite">
           {msgs.map((m, i) => (
