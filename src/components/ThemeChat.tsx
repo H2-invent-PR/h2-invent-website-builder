@@ -53,6 +53,39 @@ async function api<T>(path: string, body?: unknown): Promise<{ status: number; d
  * Theme-Konfigurator: Gespräch mit dem Assistenten (Theme-Service, LibreChat-Agent), Angaben-Übersicht,
  * Uploads, Einwilligungen und Absenden. Die E-Mail-Adresse kommt aus der Anmeldung (oauth2-proxy).
  */
+/** Liste aller Fragen mit Status: beantwortet (Wert) oder offen */
+function FieldList({ items, draft, open }: { items: ThemeField[]; draft: Draft; open: string[] }) {
+  return (
+    <ul className="mt-2 space-y-1.5 text-[15px]">
+      {items.map((f) => {
+        const v = draft[f.key];
+        const isOpen = open.includes(f.key);
+        return (
+          <li key={f.key} className="flex gap-2">
+            <span aria-hidden className={`mt-0.5 w-4 shrink-0 ${isOpen ? "text-ink-2" : "text-signal"}`}>
+              {isOpen ? "○" : "✓"}
+            </span>
+            <span className="min-w-0">
+              <span className={isOpen ? "text-ink-2" : "text-sm text-ink-2"}>
+                {f.label}
+                <span className="sr-only">{isOpen ? " (offen)" : " (beantwortet)"}</span>
+              </span>
+              {!isOpen && (
+                <span className="flex items-center gap-2 break-all">
+                  {typeof v === "string" && /^#[0-9a-f]{6}$/.test(v) && (
+                    <span aria-hidden className="inline-block size-4 border border-rule-2" style={{ background: v }} />
+                  )}
+                  {typeof v === "boolean" ? (v ? "ja" : "nein") : v}
+                </span>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function ThemeChat() {
   const [email, setEmail] = useState<string | null>(null);
   const [permission, setPermission] = useState<Permission | null>(null);
@@ -180,7 +213,12 @@ export function ThemeChat() {
     missing.length ? `Es fehlen noch Pflichtangaben: ${missing.map((k) => themeLabel(fields, k)).join(", ")}.` : "",
     privacy ? "" : "Bitte bestätigen Sie die Datenschutzhinweise.",
   ].filter(Boolean);
-  const filled = fields.filter((f) => draft[f.key] !== undefined);
+  // Offene Fragen: Pflicht laut Dienst (inkl. Gruppen), optional alles Übrige ohne Wert
+  const visible = fields.filter((f) => f.key !== "themeKey" || permission === "needs-key");
+  const requiredFields = visible.filter((f) => f.required || missing.includes(f.key));
+  const optionalFields = visible.filter((f) => !requiredFields.includes(f));
+  const openRequired = requiredFields.filter((f) => draft[f.key] === undefined).map((f) => f.key);
+  const openOptional = optionalFields.filter((f) => draft[f.key] === undefined).map((f) => f.key);
   const label = (key: string) => themeLabel(fields, key);
 
   return (
@@ -200,6 +238,23 @@ export function ThemeChat() {
           ))}
           {busy && <p className="text-sm text-ink-2">Der Assistent schreibt …</p>}
         </div>
+        {permission !== null && permission !== "denied" && fields.length > 0 && (
+          // Immer sichtbar: was noch offen ist
+          <div className="border-t border-rule bg-tint px-4 py-2 text-sm" aria-live="polite">
+            {openRequired.length > 0 ? (
+              <p>
+                <span className="font-semibold">Noch offen ({openRequired.length}):</span>{" "}
+                {openRequired.map(label).join(", ")}
+              </p>
+            ) : (
+              <p>
+                <span className="font-semibold">Alle Pflichtangaben vollständig.</span>{" "}
+                {openOptional.length > 0 ? `Optional offen: ${openOptional.length}. ` : ""}
+                Zum Abschließen rechts bestätigen und „Theme absenden“ klicken.
+              </p>
+            )}
+          </div>
+        )}
         <form
           className="flex gap-2 border-t border-rule p-3"
           onSubmit={(e) => {
@@ -237,29 +292,17 @@ export function ThemeChat() {
         <div>
           <h2 className="text-xl font-bold">Ihre Angaben</h2>
           {email && <p className="mt-1 text-sm text-ink-2">Angemeldet als {email}</p>}
-          {filled.length === 0 ? (
-            <p className="mt-3 text-[15px] text-ink-2">Noch keine Angaben.</p>
-          ) : (
-            <dl className="mt-3 space-y-2 text-[15px]">
-              {filled.map((f) => {
-                const v = draft[f.key];
-                return (
-                  <div key={f.key}>
-                    <dt className="text-sm text-ink-2">{f.label}</dt>
-                    <dd className="flex items-center gap-2 break-all">
-                      {typeof v === "string" && /^#[0-9a-f]{6}$/.test(v) && (
-                        <span
-                          aria-hidden
-                          className="inline-block size-4 border border-rule-2"
-                          style={{ background: v }}
-                        />
-                      )}
-                      {typeof v === "boolean" ? (v ? "ja" : "nein") : v}
-                    </dd>
-                  </div>
-                );
-              })}
-            </dl>
+          {permission !== "denied" && fields.length > 0 && (
+            <>
+              <h3 className="mt-5 text-sm font-semibold">
+                Pflichtangaben ({requiredFields.length - openRequired.length}/{requiredFields.length})
+              </h3>
+              <FieldList items={requiredFields} draft={draft} open={openRequired} />
+              <h3 className="mt-5 text-sm font-semibold">
+                Optional ({optionalFields.length - openOptional.length}/{optionalFields.length})
+              </h3>
+              <FieldList items={optionalFields} draft={draft} open={openOptional} />
+            </>
           )}
           {Object.keys(errors).length > 0 && (
             <ul className="mt-3 space-y-1 text-sm text-signal">
@@ -269,9 +312,6 @@ export function ThemeChat() {
                 </li>
               ))}
             </ul>
-          )}
-          {permission !== "denied" && missing.length > 0 && (
-            <p className="mt-3 text-sm text-ink-2">Es fehlt noch: {missing.map(label).join(", ")}.</p>
           )}
         </div>
 
