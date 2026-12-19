@@ -239,7 +239,7 @@ function QuestionButtons({
           key={q}
           type="button"
           onClick={() => onAsk(q)}
-          className="border border-rule-2 bg-paper px-3 py-2 text-left text-[13px] hover:border-ink"
+          className="border border-rule-2 bg-paper px-3 py-2 text-left text-[13px] transition-colors duration-300 hover:border-ink"
         >
           {q}
         </button>
@@ -247,7 +247,7 @@ function QuestionButtons({
       {consult && (
         <Link
           href={CONSULT_LINK.href}
-          className="border border-signal bg-paper px-3 py-2 text-left text-[13px] font-semibold text-signal hover:bg-signal hover:text-paper"
+          className="border border-signal bg-paper px-3 py-2 text-left text-[13px] font-semibold text-signal transition-colors duration-300 hover:bg-signal hover:text-paper"
         >
           {CONSULT_LINK.label}
         </Link>
