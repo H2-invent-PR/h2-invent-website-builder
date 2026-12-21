@@ -4,7 +4,9 @@
 
 1. `scripts/prepare-content.mjs` wählt die Quelle (`CONTENT_DIR`, sonst `./content`, sonst `./content-sample`),
    kopiert die Markdown-Dateien nach `.content/`, rechnet Bilder in WebP um (480, 960, max. 1600 px)
-   und kopiert Downloads aus `protect/<gruppe>/files/`. Symlinks und unzulässige Dateinamen werden abgelehnt.
+   und kopiert PDFs aus `blog/`, `tutorials/` und `temp/` nach `public/media/`. Bestehende PDFs in
+   `public/media/` werden vor dem Kopieren entfernt. Downloads aus `protect/<gruppe>/files/` bleiben geschützt.
+   Symlinks und unzulässige Dateinamen werden abgelehnt.
 2. `scripts/optimize-images.mjs` erzeugt WebP-Varianten (480 bis 1920 px) der Fotos und Logos aus `assets/`.
 3. `next build` mit `output: "export"`. `src/lib/content.ts` prüft jedes Frontmatter mit zod und sammelt
    alle Fehler mit Datei und Feld, bevor der Build abbricht.
