@@ -1,7 +1,8 @@
 // Bereitet die Inhalte für den Build vor:
 // 1. Quelle wählen: CONTENT_DIR, sonst ./content (Checkout des Content-Repos), sonst ./content-sample
 // 2. Markdown nach .content/ kopieren
-// 3. Bilder und Downloads nach public/ kopieren, Bilder zusätzlich als WebP (max. 1600 px) ablegen
+// 3. PDFs aus öffentlichen Content-Bereichen nach public/media kopieren,
+//    Bilder nach public/content und zusätzlich als WebP (max. 1600 px) ablegen
 // 4. .content/images.json mit Breite/Höhe je Bild schreiben (für width/height im HTML)
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -22,6 +23,7 @@ async function exists(p) {
 }
 
 const SECTIONS = ["blog", "tutorials", "temp", "protect"];
+const PUBLIC_SECTIONS = new Set(["blog", "tutorials", "temp"]);
 
 /**
  * Quelle der Inhalte. Mit REQUIRE_CONTENT=true (Release) ist content-sample verboten:
@@ -81,10 +83,18 @@ export async function prepare(src = undefined, { out = ".content", pub = "public
   const outDir = path.join(ROOT, out);
   const pubContent = path.join(ROOT, pub, "content");
   const pubProtect = path.join(ROOT, pub, "protect");
+  const pubMedia = path.join(ROOT, pub, "media");
   await Promise.all([outDir, pubContent, pubProtect].map((d) => fs.rm(d, { recursive: true, force: true })));
   await fs.mkdir(outDir, { recursive: true });
+  await fs.mkdir(pubMedia, { recursive: true });
+  for (const entry of await fs.readdir(pubMedia, { withFileTypes: true })) {
+    if (entry.isFile() && path.extname(entry.name).toLowerCase() === ".pdf") {
+      await fs.rm(path.join(pubMedia, entry.name));
+    }
+  }
 
   const images = {};
+  const downloads = new Map();
   for await (const file of walk(source)) {
     const rel = path.relative(source, file).split(path.sep).join("/");
     const ext = path.extname(file).toLowerCase();
@@ -108,6 +118,18 @@ export async function prepare(src = undefined, { out = ".content", pub = "public
       const target = path.join(pubProtect, protectFile[1], "files", name);
       await fs.mkdir(path.dirname(target), { recursive: true });
       await fs.copyFile(file, target);
+      continue;
+    }
+
+    if (ext === ".pdf" && PUBLIC_SECTIONS.has(section ?? "")) {
+      const name = path.basename(file);
+      if (!DOWNLOAD_NAME.test(name))
+        throw new Error(`Ungültiger PDF-Dateiname in ${rel}: nur a-z, A-Z, 0-9, Punkt, Minus, Unterstrich`);
+      const stat = await fs.stat(file);
+      if (stat.size > MAX_DOWNLOAD_BYTES) throw new Error(`Datei zu groß (max. 50 MB): ${rel}`);
+      if (downloads.has(name)) throw new Error(`Doppelter PDF-Dateiname "${name}": ${downloads.get(name)} und ${rel}`);
+      downloads.set(name, rel);
+      await fs.copyFile(file, path.join(pubMedia, name));
       continue;
     }
 
