@@ -48,6 +48,34 @@ async function* walk(dir) {
   }
 }
 
+/**
+ * Maße von SVG (width/height, sonst viewBox) bzw. GIF (erstes Bild).
+ * @param {string} file
+ * @param {string} ext
+ */
+export async function vectorSize(file, ext) {
+  if (ext === ".svg") {
+    const head = (await fs.readFile(file, "utf8")).slice(0, 4096);
+    const tag = /<svg\b[^>]*>/i.exec(head)?.[0] ?? "";
+    const num = (/** @type {string} */ a) => {
+      const m = new RegExp(`\\s${a}\\s*=\\s*["']\\s*([0-9.]+)\\s*(px)?\\s*["']`, "i").exec(tag);
+      return m ? Math.round(Number(m[1])) : 0;
+    };
+    let width = num("width");
+    let height = num("height");
+    const vb = /\sviewBox\s*=\s*["']\s*[-0-9.]+[\s,]+[-0-9.]+[\s,]+([0-9.]+)[\s,]+([0-9.]+)\s*["']/i.exec(tag);
+    if (vb && (!width || !height)) {
+      const [vw, vh] = [Number(vb[1]), Number(vb[2])];
+      if (!width && !height) [width, height] = [Math.round(vw), Math.round(vh)];
+      else if (!height) height = Math.round((width * vh) / vw);
+      else width = Math.round((height * vw) / vh);
+    }
+    return { width, height };
+  }
+  const meta = await sharp(file).metadata();
+  return { width: meta.width ?? 0, height: meta.pageHeight ?? meta.height ?? 0 };
+}
+
 export async function prepare(src = undefined, { out = ".content", pub = "public" } = {}) {
   const source = src ?? (await pickSource());
   const outDir = path.join(ROOT, out);
@@ -88,7 +116,21 @@ export async function prepare(src = undefined, { out = ".content", pub = "public
       await fs.mkdir(path.dirname(target), { recursive: true });
       if (ext === ".svg" || ext === ".gif") {
         await fs.copyFile(file, target);
-        images[rel] = { src: `/content/${rel}` };
+        // Maße auch für SVG/GIF, sonst fehlen width/height am <img> (Layout-Sprünge, Export-Test)
+        const { width, height } = await vectorSize(file, ext);
+        if (!width || !height) throw new Error(`${rel}: Bildmaße nicht lesbar (SVG braucht width/height oder viewBox)`);
+        // Vorschaubild für Open Graph / Twitter: SVG zeigen soziale Netzwerke nicht an
+        let og;
+        if (width >= 600) {
+          const ogRel = rel.replace(/\.(svg|gif)$/i, "-og.jpg");
+          await sharp(file, { density: Math.min(300, Math.max(72, Math.ceil((72 * 1200) / width))) })
+            .resize({ width: 1200, height: 630, fit: "cover", position: "attention" })
+            .flatten({ background: { r: 255, g: 255, b: 255 } })
+            .jpeg({ quality: 80, mozjpeg: true })
+            .toFile(path.join(pubContent, ogRel));
+          og = `/content/${ogRel}`;
+        }
+        images[rel] = { src: `/content/${rel}`, width, height, ...(og ? { og } : {}) };
         continue;
       }
       const webpRel = rel.replace(/\.(jpe?g|png|webp)$/i, ".webp");
