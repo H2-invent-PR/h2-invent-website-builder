@@ -98,10 +98,8 @@ export async function prepare(src = undefined, { out = ".content", pub = "public
       if (!DOWNLOAD_NAME.test(name))
         throw new Error(`Ungültiger PDF-Dateiname in ${rel}: nur a-z, A-Z, 0-9, Punkt, Minus, Unterstrich`);
       const stat = await fs.stat(file);
-      if (stat.size > MAX_DOWNLOAD_BYTES)
-        throw new Error(`Datei zu groß (max. 50 MB): ${rel}`);
-      if (downloads.has(name))
-        throw new Error(`Doppelter PDF-Dateiname "${name}": ${downloads.get(name)} und ${rel}`);
+      if (stat.size > MAX_DOWNLOAD_BYTES) throw new Error(`Datei zu groß (max. 50 MB): ${rel}`);
+      if (downloads.has(name)) throw new Error(`Doppelter PDF-Dateiname "${name}": ${downloads.get(name)} und ${rel}`);
       downloads.set(name, rel);
       await fs.copyFile(file, path.join(pubMedia, name));
       continue;
