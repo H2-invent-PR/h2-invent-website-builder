@@ -44,8 +44,8 @@ export function createMailer(cfg, transport) {
         replyTo: cfg.team,
       }),
     /**
-     * Information an H2 invent mit Link zum Pull Request.
-     * @param {{ requester: string, reference: string, organisation: string, slug: string, pullUrl: string, summary: string }} m
+     * Information an H2 invent: mit ZIP im Anhang (Zustellung per E-Mail) oder mit Link zum Pull Request.
+     * @param {{ requester: string, reference: string, organisation: string, slug: string, pullUrl?: string, summary: string, attachment?: { filename: string, content: Buffer } }} m
      */
     team: (m) =>
       tx.sendMail({
@@ -56,11 +56,18 @@ export function createMailer(cfg, transport) {
         text: [
           `Neue Theme-Anfrage von ${m.requester} (E-Mail über Keycloak bestätigt).`,
           "",
-          `Pull Request: ${m.pullUrl}`,
+          m.pullUrl ? `Pull Request: ${m.pullUrl}` : `Theme-Paket im Anhang: ${m.attachment?.filename ?? "-"}`,
           "",
           "Angaben:",
           m.summary,
         ].join("\n"),
+        ...(m.attachment
+          ? {
+              attachments: [
+                { filename: m.attachment.filename, content: m.attachment.content, contentType: "application/zip" },
+              ],
+            }
+          : {}),
       }),
   };
 }

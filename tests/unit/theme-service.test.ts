@@ -15,12 +15,14 @@ import {
   resolveTheme,
   sniffImage,
   validateField,
+  createZip,
   createQuestionsCache,
   createSchema,
   parseQuestions,
   FIELDS,
 } from "../../theme-service/src/handler.mjs";
 import defaultQuestions from "../../theme-service/questions.default.json";
+import zlib from "node:zlib";
 
 // Synthetische Testdaten. Die Markierung GEHEIM… steht nur im (simulierten) Repo und darf nie herausgehen.
 const TOKEN = "t".repeat(40);
@@ -35,6 +37,9 @@ const ENV = {
   MAIL_FROM: "Theme-Konfigurator <themes@h2-invent.test>",
   MAIL_TEAM: "team@h2-invent.test",
   THEME_GATEWAY_TOKEN: TOKEN,
+  // Bestehende Tests decken Chat und Pull-Request-Zustellung ab; Formular + E-Mail weiter unten
+  THEME_CHAT_ENABLED: "true",
+  THEME_DELIVERY: "pr",
 };
 const SECRET = "GEHEIM-REPO-INHALT";
 
@@ -91,6 +96,7 @@ function setup(
     env?: Record<string, string>;
     files?: Record<string, string>;
     agentStatus?: number;
+    teamMailFails?: boolean;
   } = {},
 ) {
   const access = opts.access ?? {
@@ -118,6 +124,7 @@ function setup(
   const mails: any[] = [];
   const mailer = {
     team: vi.fn(async (m: any) => {
+      if (opts.teamMailFails) throw new Error("SMTP weg");
       mails.push({ kind: "team", ...m });
     }),
     requester: vi.fn(async (m: any) => {
@@ -248,7 +255,11 @@ describe("Bilder", () => {
 
 describe("Konfiguration", () => {
   it("verlangt alle Pflichtwerte und ein langes Gateway-Token", () => {
-    expect(() => loadConfig({})).toThrow(/LIBRECHAT_URL/);
+    expect(() => loadConfig({})).toThrow(/FORGEJO_URL/);
+    // LibreChat nur Pflicht, wenn der Chat eingeschaltet ist
+    expect(() => loadConfig({ ...ENV, LIBRECHAT_URL: "" })).toThrow(/LIBRECHAT_URL/);
+    expect(() => loadConfig({ ...ENV, LIBRECHAT_URL: "", THEME_CHAT_ENABLED: "" })).not.toThrow();
+    expect(() => loadConfig({ ...ENV, THEME_DELIVERY: "fax" })).toThrow(/THEME_DELIVERY/);
     expect(() => loadConfig({ ...ENV, THEME_GATEWAY_TOKEN: "kurz" })).toThrow(/32 Zeichen/);
     expect(() => loadConfig({ ...ENV, THEME_DIR: "themes" })).toThrow(/slug/);
   });
@@ -302,7 +313,10 @@ describe("Theme-Service", () => {
     expect(r.body.fields.find((f: any) => f.key === "organisation")).toEqual({
       key: "organisation",
       label: "Name der Organisation",
+      type: "text",
       required: true,
+      max: 100,
+      section: "Meetling",
     });
     expect(JSON.stringify(r.body)).not.toMatch(/target|question|notes|screenshotConsent/);
     const denied = await handle({
@@ -679,5 +693,109 @@ describe("Gesprächsführung", () => {
     expect(r.status).toBe(503);
     expect(r.body.error).toMatch(/Assistent/);
     expect(s.logs.join("\n")).toMatch(/400: Invalid model/);
+  });
+});
+
+/** Liest ein ZIP (nur Deflate, wie createZip) für Tests */
+function readZip(buf: Buffer) {
+  const files: Record<string, Buffer> = {};
+  let i = 0;
+  while (buf.readUInt32LE(i) === 0x04034b50) {
+    const size = buf.readUInt32LE(i + 18);
+    const crc = buf.readUInt32LE(i + 14);
+    const nameLen = buf.readUInt16LE(i + 26);
+    const name = buf.subarray(i + 30, i + 30 + nameLen).toString();
+    const data = zlib.inflateRawSync(buf.subarray(i + 30 + nameLen, i + 30 + nameLen + size));
+    expect(zlib.crc32(data)).toBe(crc);
+    files[name] = data;
+    i += 30 + nameLen + size;
+  }
+  expect(buf.readUInt32LE(buf.length - 22)).toBe(0x06054b50);
+  expect(buf.readUInt16LE(buf.length - 12)).toBe(Object.keys(files).length);
+  return files;
+}
+
+describe("Formular mit Zustellung per E-Mail (Standard)", () => {
+  const MAIL_ENV = { THEME_DELIVERY: "", THEME_CHAT_ENABLED: "" };
+  const submit = (s: ReturnType<typeof setup>, body: object, email = "it@musterstadt.example") =>
+    s.handle({ method: "POST", path: "/api/theme/submit", headers: s.headers(email), body: JSON.stringify(body) });
+
+  it("Standard: E-Mail-Zustellung, Chat aus", async () => {
+    const cfg = loadConfig({ ...ENV, ...MAIL_ENV });
+    expect(cfg.delivery).toBe("mail");
+    expect(cfg.chatEnabled).toBe(false);
+    const s = setup({ env: MAIL_ENV });
+    const r = await s.handle({
+      method: "POST",
+      path: "/api/theme/chat",
+      headers: s.headers("anna@kunde.example"),
+      body: "{}",
+    });
+    expect(r.status).toBe(404);
+  });
+
+  it("Absenden: ZIP mit theme.json und Bildern an das Team, Bestätigung an die Person, nichts ins Repo", async () => {
+    const s = setup({ env: MAIL_ENV });
+    const r = await submit(s, {
+      draft: { ...COMPLETE, "contact.name": "Erika Muster" },
+      consent: { privacy: true, screenshot: true },
+      assets: { logo: png(400, 100).toString("base64") },
+    });
+    expect(r.status).toBe(200);
+    expect(r.body.reference).toMatch(/^TH-/);
+    expect(s.forgejo.commitToNewBranch).not.toHaveBeenCalled();
+    expect(s.forgejo.createPull).not.toHaveBeenCalled();
+    const team = s.mails.find((m) => m.kind === "team");
+    expect(team.pullUrl).toBeUndefined();
+    expect(team.attachment.filename).toBe(`theme-musterstadt-${r.body.reference}.zip`);
+    const zip = readZip(team.attachment.content);
+    expect(Object.keys(zip).sort()).toEqual(["musterstadt/logo.png", "musterstadt/theme.json"]);
+    const theme = JSON.parse(zip["musterstadt/theme.json"]!.toString());
+    expect(theme.organisation).toBe("Musterstadt");
+    expect(theme.assets).toEqual({ logo: "logo.png" });
+    // Kontaktdaten und Einwilligungen nicht im Theme, aber in der Zusammenfassung
+    expect(theme).not.toHaveProperty("contact");
+    expect(team.summary).toContain("Erika Muster");
+    expect(zip["musterstadt/logo.png"]!.equals(png(400, 100))).toBe(true);
+    // Vorhandenes Theme aus dem Repo wird nicht gelesen oder mitgeschickt
+    expect(JSON.stringify(theme)).not.toContain(SECRET);
+    const requester = s.mails.find((m) => m.kind === "requester");
+    expect(requester.to).toBe("it@musterstadt.example");
+    expect(requester.attachment).toBeUndefined();
+  });
+
+  it("Team-Mail scheitert: Fehler an die Person, keine Bestätigung", async () => {
+    const s = setup({ env: MAIL_ENV, teamMailFails: true });
+    const r = await submit(s, { draft: COMPLETE, consent: { privacy: true } });
+    expect(r.status).toBe(502);
+    expect(s.mails.some((m) => m.kind === "requester")).toBe(false);
+    expect(s.logs.join("\n")).toMatch(/Mail an Team/);
+  });
+
+  it("Session liefert Felder mit Typ und Abschnitt für das Formular", async () => {
+    const s = setup({ env: MAIL_ENV });
+    const r = await s.handle({
+      method: "GET",
+      path: "/api/theme/session",
+      headers: s.headers("it@musterstadt.example"),
+      body: "",
+    });
+    const color = r.body.fields.find((f: any) => f.key === "colors.primary");
+    expect(color).toMatchObject({ type: "color", required: true, section: "Farben" });
+    expect(JSON.stringify(r.body)).not.toMatch(/target|question/);
+  });
+});
+
+describe("createZip", () => {
+  it("erzeugt gültige Archive und lehnt gefährliche Namen ab", () => {
+    const zip = createZip([
+      { name: "a/theme.json", content: Buffer.from('{"x":1}') },
+      { name: "a/leer.txt", content: Buffer.alloc(0) },
+    ]);
+    const files = readZip(zip);
+    expect(files["a/theme.json"]!.toString()).toBe('{"x":1}');
+    expect(files["a/leer.txt"]!.length).toBe(0);
+    for (const bad of ["../x", "/x", "a/../b", "a\\b", "a b"])
+      expect(() => createZip([{ name: bad, content: Buffer.from("x") }])).toThrow(/Dateiname/);
   });
 });

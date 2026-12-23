@@ -6,7 +6,7 @@ import fs from "node:fs";
 /**
  * @typedef {"text" | "url" | "href" | "color" | "bool" | "serverId" | "phone" | "slug"} FieldType
  * @typedef {{ key: string, label: string, type: FieldType, required?: boolean, max?: number, help?: string,
- *   question?: string, target?: string, group?: string, ui?: boolean, fixed?: boolean }} Field
+ *   question?: string, target?: string, group?: string, section?: string, ui?: boolean, fixed?: boolean }} Field
  * @typedef {{ version: 1, notes: string[], fields: Field[] }} Questions
  */
 
@@ -91,6 +91,11 @@ export function parseQuestions(input) {
       const t = plain(f[prop]);
       if (!t || t.length > QLIMITS.text) fail(`${at}.${prop}: 1 bis ${QLIMITS.text} Zeichen`);
       out[prop] = t;
+    }
+    if (f.section !== undefined) {
+      const t = plain(f.section);
+      if (!t || t.length > 60) fail(`${at}.section: 1 bis 60 Zeichen`);
+      out.section = t;
     }
     if (f.group !== undefined) {
       if (typeof f.group !== "string" || !/^[A-Za-z][A-Za-z0-9]{0,40}$/.test(f.group)) fail(`${at}.group ungültig`);
@@ -357,9 +362,20 @@ export function createSchema(questions) {
       .map((f) => `${f.label}: ${typeof d[f.key] === "boolean" ? (d[f.key] ? "ja" : "nein") : d[f.key]}`)
       .join("\n");
 
-  /** Felder für die Oberfläche (nur Beschriftung, keine Fragen/Hinweise) */
+  /** Felder für die Oberfläche: Beschriftung, Typ, Hilfe, Abschnitt; keine Ziele in der theme.json */
   const publicFields = () =>
-    fields.filter((f) => !f.ui).map((f) => ({ key: f.key, label: f.label, ...(f.required ? { required: true } : {}) }));
+    fields
+      .filter((f) => !f.ui)
+      .map((f) => ({
+        key: f.key,
+        label: f.label,
+        type: f.type,
+        ...(f.required ? { required: true } : {}),
+        ...(f.max ? { max: f.max } : {}),
+        ...(f.help ? { help: f.help } : {}),
+        ...(f.section ? { section: f.section } : {}),
+        ...(f.group ? { group: f.group } : {}),
+      }));
 
   return Object.freeze({
     fields,

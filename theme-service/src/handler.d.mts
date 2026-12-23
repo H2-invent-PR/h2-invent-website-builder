@@ -97,3 +97,5 @@ export declare function checkImage(
   data: unknown,
 ): { ok: true; buf: Buffer; ext: "png" | "jpg" } | { ok: false; error: string };
 export declare function sniffImage(buf: Buffer): { type: "png" | "jpeg"; width: number; height: number } | null;
+
+export declare function createZip(files: { name: string; content: Buffer }[], at?: Date): Buffer;

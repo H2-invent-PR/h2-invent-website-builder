@@ -10,13 +10,15 @@
       "label": "Name für Rückfragen",
       "type": "text",
       "max": 100,
-      "question": "Wen dürfen wir bei Rückfragen ansprechen?"
+      "question": "Wen dürfen wir bei Rückfragen ansprechen?",
+      "section": "Kontakt"
     },
     {
       "key": "contact.phone",
       "label": "Telefonnummer für Rückfragen",
       "type": "phone",
-      "question": "Unter welcher Telefonnummer erreichen wir Sie bei Rückfragen?"
+      "question": "Unter welcher Telefonnummer erreichen wir Sie bei Rückfragen?",
+      "section": "Kontakt"
     },
     {
       "key": "organisation",
@@ -25,7 +27,8 @@
       "required": true,
       "max": 100,
       "target": "organisation",
-      "question": "Wie heißt Ihre Organisation?"
+      "question": "Wie heißt Ihre Organisation?",
+      "section": "Meetling"
     },
     {
       "key": "meetingUrl",
@@ -33,29 +36,46 @@
       "type": "url",
       "required": true,
       "target": "meetingUrl",
-      "question": "Unter welcher Adresse soll Meetling erreichbar sein?"
+      "question": "Unter welcher Adresse soll Meetling erreichbar sein?",
+      "section": "Meetling"
     },
     {
       "key": "serverId",
       "label": "Server-ID",
       "type": "serverId",
       "target": "serverId",
-      "help": "bei SaaS stellt H2 invent die Server-ID bereit"
+      "help": "bei SaaS stellt H2 invent die Server-ID bereit",
+      "section": "Meetling"
     },
-    { "key": "header.text", "label": "Header-Text", "type": "text", "max": 60, "target": "header.text" },
-    { "key": "header.color", "label": "Header-Farbe", "type": "color", "target": "header.color" },
+    {
+      "key": "header.text",
+      "label": "Header-Text",
+      "type": "text",
+      "max": 60,
+      "target": "header.text",
+      "section": "Header und Footer"
+    },
+    {
+      "key": "header.color",
+      "label": "Header-Farbe",
+      "type": "color",
+      "target": "header.color",
+      "section": "Farben"
+    },
     {
       "key": "support.text",
       "label": "Support im Footer: Text",
       "type": "text",
       "max": 60,
-      "target": "footer.support.text"
+      "target": "footer.support.text",
+      "section": "Header und Footer"
     },
     {
       "key": "support.href",
       "label": "Support im Footer: Link oder E-Mail",
       "type": "href",
-      "target": "footer.support.href"
+      "target": "footer.support.href",
+      "section": "Header und Footer"
     },
     {
       "key": "footerLink.text",
@@ -63,79 +83,91 @@
       "type": "text",
       "max": 40,
       "target": "footer.link.text",
-      "group": "footerLink"
+      "group": "footerLink",
+      "section": "Header und Footer"
     },
     {
       "key": "footerLink.url",
       "label": "Optionaler Footer-Link: URL",
       "type": "url",
       "target": "footer.link.url",
-      "group": "footerLink"
+      "group": "footerLink",
+      "section": "Header und Footer"
     },
     {
       "key": "imprint",
       "label": "URL des Impressums",
       "type": "url",
       "required": true,
-      "target": "footer.imprint"
+      "target": "footer.imprint",
+      "section": "Header und Footer"
     },
     {
       "key": "privacy",
       "label": "URL der Datenschutzhinweise",
       "type": "url",
       "required": true,
-      "target": "footer.privacy"
+      "target": "footer.privacy",
+      "section": "Header und Footer"
     },
     {
       "key": "colors.primary",
       "label": "Primäre Farbe",
       "type": "color",
       "required": true,
-      "target": "colors.primary"
+      "target": "colors.primary",
+      "section": "Farben"
     },
     {
       "key": "colors.secondary",
       "label": "Sekundäre Farbe",
       "type": "color",
       "required": true,
-      "target": "colors.secondary"
+      "target": "colors.secondary",
+      "section": "Farben"
     },
     {
       "key": "badges.organizer",
       "label": "Badge-Farbe Organisator",
       "type": "color",
-      "target": "colors.badges.organizer"
+      "target": "colors.badges.organizer",
+      "section": "Farben"
     },
     {
       "key": "badges.scheduling",
       "label": "Badge-Farbe Terminplanung",
       "type": "color",
-      "target": "colors.badges.scheduling"
+      "target": "colors.badges.scheduling",
+      "section": "Farben"
     },
     {
       "key": "badges.internal",
       "label": "Badge-Farbe interne Konferenz",
       "type": "color",
-      "target": "colors.badges.internal"
+      "target": "colors.badges.internal",
+      "section": "Farben"
     },
     {
       "key": "phone.freeDialIn",
       "label": "Kostenlose Telefoneinwahl aktivieren",
       "type": "bool",
-      "target": "phone.freeDialIn"
+      "target": "phone.freeDialIn",
+      "section": "Telefon und Technik"
     },
     {
       "key": "phone.dedicatedDialIn",
       "label": "Individuelle, garantierte Telefoneinwahl beantragen",
       "type": "bool",
-      "target": "phone.dedicatedDialIn"
+      "target": "phone.dedicatedDialIn",
+      "section": "Telefon und Technik"
     },
     {
       "key": "firewallConfigured",
       "label": "Firewall nach den Vorgaben aus den Livekit-Tutorials eingerichtet",
       "type": "bool",
       "required": true,
-      "question": "Ist Ihre Firewall nach den Vorgaben aus den Livekit-Tutorials eingerichtet?"
+      "question": "Ist Ihre Firewall nach den Vorgaben aus den Livekit-Tutorials eingerichtet?",
+      "section": "Telefon und Technik"
     }
   ]
 }

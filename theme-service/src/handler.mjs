@@ -9,6 +9,7 @@ import crypto from "node:crypto";
 import { allowedThemes, createAccessCache, resolveTheme } from "./access.mjs";
 import { PATCH_MARKER, askAgent, controlContext, parseAgentReply } from "./agent.mjs";
 import { ASSETS, checkImage } from "./images.mjs";
+import { createZip } from "./zip.mjs";
 import { createQuestionsCache } from "./questions.mjs";
 import { EMAIL } from "./schema.mjs";
 
@@ -23,6 +24,7 @@ export {
   validateField,
 } from "./schema.mjs";
 export { createQuestionsCache } from "./questions.mjs";
+export { createZip } from "./zip.mjs";
 export { controlContext, parseAgentReply } from "./agent.mjs";
 export { allowedThemes, parseAccess, resolveTheme } from "./access.mjs";
 export { checkImage, sniffImage } from "./images.mjs";
@@ -65,6 +67,10 @@ export function loadConfig(env, readFile = () => "") {
       baseBranch: clean(env.FORGEJO_BASE_BRANCH) || "main",
       timeoutMs: Number(env.FORGEJO_TIMEOUT_MS ?? 15000),
     },
+    // Zustellung: "mail" (Standard, ZIP mit theme.json und Bildern per E-Mail) oder "pr" (Branch + Pull Request)
+    delivery: clean(env.THEME_DELIVERY) || "mail",
+    // Chat mit dem KI-Assistenten (optional); ohne ihn nur das Formular
+    chatEnabled: env.THEME_CHAT_ENABLED === "true",
     accessFile: clean(env.THEME_ACCESS_FILE) || "zugriff.json",
     questionsFile: clean(env.THEME_QUESTIONS_FILE) || "questions.json",
     themeDir: clean(env.THEME_DIR) || "themes/{slug}",
@@ -87,9 +93,13 @@ export function loadConfig(env, readFile = () => "") {
     },
   };
   const missing = [
-    ["LIBRECHAT_URL", cfg.agent.url],
-    ["LIBRECHAT_API_KEY", cfg.agent.apiKey],
-    ["LIBRECHAT_AGENT_ID oder LLM_MODEL", cfg.agent.model],
+    ...(cfg.chatEnabled
+      ? [
+          ["LIBRECHAT_URL", cfg.agent.url],
+          ["LIBRECHAT_API_KEY", cfg.agent.apiKey],
+          ["LIBRECHAT_AGENT_ID oder LLM_MODEL", cfg.agent.model],
+        ]
+      : []),
     ["FORGEJO_URL", cfg.forgejo.url],
     ["FORGEJO_REPO", cfg.forgejo.repo],
     ["FORGEJO_TOKEN", cfg.forgejo.token],
@@ -102,6 +112,7 @@ export function loadConfig(env, readFile = () => "") {
     .filter(([, v]) => !v)
     .map(([k]) => k);
   if (missing.length) throw new Error(`Fehlende Umgebungsvariablen: ${missing.join(", ")}`);
+  if (!["mail", "pr"].includes(cfg.delivery)) throw new Error("THEME_DELIVERY muss mail oder pr sein");
   if (cfg.gatewayToken.length < 32) throw new Error("THEME_GATEWAY_TOKEN muss mindestens 32 Zeichen haben");
   if (!/^[\w.-]+\/[\w.-]+$/.test(cfg.forgejo.repo)) throw new Error("FORGEJO_REPO muss owner/repo sein");
   if (!cfg.themeDir.includes("{slug}")) throw new Error("THEME_DIR muss {slug} enthalten");
@@ -396,6 +407,42 @@ export function createThemeHandler(cfg, deps) {
 
     const reference = `TH-${newId()}`;
     const stamp = new Date(now()).toISOString();
+    if (cfg.delivery === "mail") {
+      // Nur E-Mail: ZIP mit theme.json und Bildern an das Team, Bestätigung an die Person. Nichts wird ins Repo geschrieben.
+      const organisation = String(draft.organisation);
+      const userSummary = summary(draft);
+      const theme = buildTheme(null, draft, assetNames, stamp);
+      const zipName = `theme-${p.slug}-${reference}.zip`;
+      const zip = createZip(
+        [
+          { name: `${p.slug}/theme.json`, content: Buffer.from(`${JSON.stringify(theme, null, 2)}\n`) },
+          ...files.map((f) => ({ name: `${p.slug}/${f.path.split("/").at(-1)}`, content: f.content })),
+        ],
+        new Date(now()),
+      );
+      try {
+        await deps.mailer.team({
+          requester: email,
+          reference,
+          organisation,
+          slug: p.slug,
+          summary: userSummary,
+          attachment: { filename: zipName, content: zip },
+        });
+      } catch (e) {
+        log(`Mail an Team ${reference}: ${e instanceof Error ? e.message : e}`);
+        return {
+          status: 502,
+          body: { error: "Die Anfrage konnte gerade nicht versendet werden. Bitte später erneut versuchen." },
+        };
+      }
+      recentSubmits.set(key, { at: now(), reference });
+      await deps.mailer
+        .requester({ to: email, reference, organisation, summary: userSummary })
+        .catch((/** @type {unknown} */ e) => log(`Mail an ${email}: ${e instanceof Error ? e.message : e}`));
+      log(`Theme ${p.slug}: ${reference} von ${email} per E-Mail (${zip.length} Bytes)`);
+      return { status: 200, body: { ok: true, reference } };
+    }
     try {
       // Vorhandenes Theme nur serverseitig lesen und zusammenführen; der Inhalt geht nie an den Chat
       const existingFile = await deps.forgejo.getFile(`${dir}/theme.json`);
@@ -470,7 +517,7 @@ export function createThemeHandler(cfg, deps) {
       return { status: 415, body: { error: "JSON erwartet" } };
     try {
       if (req.path === "/api/theme/session" && req.method === "GET") return await session(req);
-      if (req.path === "/api/theme/chat" && req.method === "POST") return await chat(req);
+      if (req.path === "/api/theme/chat" && req.method === "POST" && cfg.chatEnabled) return await chat(req);
       if (req.path === "/api/theme/submit" && req.method === "POST") return await submit(req);
     } catch (e) {
       log(`Fehler: ${e instanceof Error ? e.message : e}`);

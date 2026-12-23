@@ -2,8 +2,8 @@
 # Secrets anlegen:
 #   kubectl create secret generic theme-service \
 #     --from-literal=gateway-token="$(openssl rand -hex 32)" \
-#     --from-literal=librechat-api-key='<Agent-API-Schlüssel>' \
-#     --from-literal=forgejo-token='<Token des Bot-Benutzers, nur write:repository>' \
+#     --from-literal=librechat-api-key='<Agent-API-Schlüssel, nur bei THEME_CHAT_ENABLED=true>' \
+#     --from-literal=forgejo-token='<Token des Bot-Benutzers, read:repository (write nur bei THEME_DELIVERY=pr)>' \
 #     --from-literal=smtp-password='<SMTP-Passwort>'
 # Im Website-Container: THEME_SERVICE_UPSTREAM=theme-service:8082 und THEME_GATEWAY_TOKEN aus demselben Secret.
 apiVersion: apps/v1
@@ -27,9 +27,12 @@ spec:
           image: reg.h2-invent.com/h2-invent-website/theme-service:<version>
           ports: [{ containerPort: 8082, name: http }]
           env:
-            - { name: LIBRECHAT_URL, value: "https://<librechat>" }
-            - { name: LIBRECHAT_AGENT_ID, value: "agent_<id>" }
-            # LLM_API_PATH und LLM_MODEL leer lassen = LibreChat Agents API (siehe docs/theme-konfigurator.md)
+            # Standard: Formular, ZIP per E-Mail (THEME_DELIVERY=pr für Pull Requests)
+            - { name: THEME_DELIVERY, value: "mail" }
+            # Optionaler Chat: THEME_CHAT_ENABLED=true, dann LIBRECHAT_URL, LIBRECHAT_AGENT_ID und Secret librechat-api-key
+            # - { name: THEME_CHAT_ENABLED, value: "true" }
+            # - { name: LIBRECHAT_URL, value: "https://<librechat>" }
+            # - { name: LIBRECHAT_AGENT_ID, value: "agent_<id>" }
             - { name: FORGEJO_URL, value: "https://<forgejo>" }
             - { name: FORGEJO_REPO, value: "h2/meetling-themes" }
             - { name: SMTP_HOST, value: "<mailserver>" }
@@ -38,8 +41,8 @@ spec:
             - { name: MAIL_TEAM, value: "<team>@h2-invent.com" }
             - name: THEME_GATEWAY_TOKEN
               valueFrom: { secretKeyRef: { name: theme-service, key: gateway-token } }
-            - name: LIBRECHAT_API_KEY
-              valueFrom: { secretKeyRef: { name: theme-service, key: librechat-api-key } }
+            # - name: LIBRECHAT_API_KEY
+            #   valueFrom: { secretKeyRef: { name: theme-service, key: librechat-api-key } }
             - name: FORGEJO_TOKEN
               valueFrom: { secretKeyRef: { name: theme-service, key: forgejo-token } }
             - name: SMTP_PASSWORD
