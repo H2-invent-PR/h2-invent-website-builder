@@ -8,6 +8,8 @@ import type { Root, Element, Text } from "hast";
 import { visit } from "unist-util-visit";
 
 export type ImageInfo = { src: string; width?: number; height?: number; srcset?: string; og?: string };
+/** Platzhalter für eingebundene Formulare im HTML (wird in ContentBody durch die Formular-Komponente ersetzt) */
+export const FORM_PLACEHOLDER = /<div data-form="([a-z0-9-]+)"[^>]*>[\s\S]*?<\/div>/g;
 export type TocItem = { id: string; text: string };
 
 export class ContentError extends Error {}
@@ -43,9 +45,10 @@ export function normalizeHeadings() {
 /** Markdown → HTML. Relative Bilder (./bild.jpg) werden auf den Exportpfad umgeschrieben; fehlende Bilder brechen ab. */
 export async function renderMarkdown(
   md: string,
-  opts: { file: string; dir: string; images: Record<string, ImageInfo> },
+  opts: { file: string; dir: string; images: Record<string, ImageInfo>; forms?: Record<string, { title: string }> },
 ) {
   const toc: TocItem[] = [];
+  const forms: string[] = [];
   const html = await unified()
     .use(remarkParse)
     .use(remarkGfm)
@@ -53,6 +56,32 @@ export async function renderMarkdown(
     .use(normalizeHeadings)
     .use(rehypeSlug)
     .use(() => (tree: Root) => {
+      // Formular einbinden: ```form mit "id: <id>" (oder nur der ID) → Platzhalter
+      visit(tree, "element", (el: Element, index, parent) => {
+        if (el.tagName !== "pre" || !parent || index === undefined) return;
+        const code = el.children[0];
+        if (code?.type !== "element" || code.tagName !== "code") return;
+        const cls = code.properties?.className;
+        if (!Array.isArray(cls) || !cls.includes("language-form")) return;
+        const body = textOf(code).trim();
+        const id = (/^id:\s*([^\s#]+)\s*$/m.exec(body)?.[1] ?? body).trim();
+        const def = opts.forms?.[id];
+        if (!def) throw new ContentError(`${opts.file}: Formular "${id}" nicht gefunden (forms/${id}.yaml)`);
+        forms.push(id);
+        parent.children[index] = {
+          type: "element",
+          tagName: "div",
+          properties: { dataForm: id, className: ["form-embed"] },
+          children: [
+            {
+              type: "element",
+              tagName: "p",
+              properties: {},
+              children: [{ type: "text", value: `Formular: ${def.title}. Bitte JavaScript aktivieren.` }],
+            },
+          ],
+        };
+      });
       visit(tree, "element", (el: Element) => {
         if (el.tagName === "h2" && typeof el.properties?.id === "string")
           toc.push({ id: el.properties.id, text: textOf(el) });
@@ -89,5 +118,5 @@ export async function renderMarkdown(
     .replace(/```[\s\S]*?```/g, "")
     .split(/\s+/)
     .filter(Boolean).length;
-  return { html: String(html), toc, readingMinutes: Math.max(1, Math.round(words / 200)) };
+  return { html: String(html), toc, forms, readingMinutes: Math.max(1, Math.round(words / 200)) };
 }

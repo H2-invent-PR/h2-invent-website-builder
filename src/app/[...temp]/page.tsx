@@ -3,6 +3,7 @@ import { getSection } from "@/lib/content";
 import { entryMetadata } from "@/lib/pages";
 import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbNode, graph, webPageNode, type Crumb } from "@/lib/seo";
+import { ContentBody } from "@/components/ContentBody";
 
 // Passender schema.org-Typ für bekannte Seiten
 const PAGE_TYPES: Record<string, string> = {
@@ -56,7 +57,9 @@ export default async function Page({ params }: { params: Promise<{ temp: string[
       />
       <div className="bar hx-bar" />
       <h1 className="hx-1 mt-6 text-[clamp(34px,4.4vw,52px)] font-bold">{e.title}</h1>
-      <div className="prose-h2 mt-10 max-w-[760px]" dangerouslySetInnerHTML={{ __html: e.html }} />
+      <div className="mt-10">
+        <ContentBody html={e.html} className="prose-h2 max-w-[760px]" />
+      </div>
     </article>
   );
 }

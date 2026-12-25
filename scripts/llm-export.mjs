@@ -34,7 +34,7 @@ export function header({ title, description, url, published, updated, category, 
 }
 
 /** Markdown-Datei aus dem Content-Repo in die ausgelieferte Fassung umwandeln. */
-export function contentToMarkdown(raw, { href, dir, images, siteUrl }) {
+export function contentToMarkdown(raw, { href, dir, images, siteUrl, forms = {} }) {
   const { data, content } = matter(raw);
   const head = header({
     title: data.title,
@@ -47,6 +47,12 @@ export function contentToMarkdown(raw, { href, dir, images, siteUrl }) {
     author: data.author,
   });
   let body = absolutize(content.trim(), { siteUrl, dir, images });
+  // Eingebundene Formulare: nur ein Hinweis, keine Felder
+  body = body.replace(/^```form\n([\s\S]*?)\n```$/gm, (_m, inner) => {
+    const id = (/^id:\s*(\S+)\s*$/m.exec(inner)?.[1] ?? inner).trim();
+    const title = forms[id]?.title ?? "Formular";
+    return `Formular „${title}“: online ausfüllen unter ${siteUrl}${href} (Anmeldung erforderlich).`;
+  });
   if (data.image && images[`${dir}/${String(data.image).replace(/^\.\//, "")}`]) {
     const img = images[`${dir}/${String(data.image).replace(/^\.\//, "")}`];
     body = `![${data.imageAlt ?? ""}](${siteUrl}${img.src})\n\n${body}`;
@@ -167,6 +173,7 @@ function rank(href) {
  */
 export async function exportForLlms({ out, content, siteUrl }) {
   const images = JSON.parse(await fs.readFile(path.join(content, "images.json"), "utf8").catch(() => "{}"));
+  const forms = JSON.parse(await fs.readFile(path.join(content, "forms.json"), "utf8").catch(() => "{}"));
   const docs = new Map();
 
   // 1. Inhalte aus dem Content-Repo
@@ -194,7 +201,7 @@ export async function exportForLlms({ out, content, siteUrl }) {
       } catch {
         continue;
       }
-      const { md } = contentToMarkdown(raw, { href, dir: `${section}/${slug}`, images, siteUrl });
+      const { md } = contentToMarkdown(raw, { href, dir: `${section}/${slug}`, images, siteUrl, forms });
       docs.set(href, md);
     }
   }

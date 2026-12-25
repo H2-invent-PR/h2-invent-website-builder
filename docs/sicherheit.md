@@ -27,12 +27,16 @@ und `X-Robots-Tag: noindex`.
 - Behobene Lücken (2026-12-15): Die Gruppe wurde aus `$uri` gelesen und war im `auth_request` leer, jede
   angemeldete Person kam in jeden Bereich. Über `/protect/a/../b/` kamen Mitglieder von `a` an Inhalte von `b`.
 
-## Theme-Konfigurator
+## Formulare
 
-- Nur nach Anmeldung (oauth2-proxy). Die E-Mail-Adresse kommt aus oauth2-proxy, nginx überschreibt den Header des
-  Browsers. Der Theme-Service antwortet nur mit gültigem `X-Theme-Gateway` (Secret, nur nginx), dazu NetworkPolicy.
-- Berechtigung aus `zugriff.json` im Forgejo-Repo, geprüft im Dienst, nicht von der KI.
-- Keine Repo-Inhalte an Agent oder Browser; `main` nur per Pull Request. Details: [theme-konfigurator.md](theme-konfigurator.md).
+- Definitionen aus dem Content-Repo sind fremde Eingabe: nur bekannte Eigenschaften, feste Feldtypen und Grenzen,
+  Empfänger und Webhooks nur als Schlüssel (Adressen, URLs und Secrets nur in der Umgebung des Dienstes).
+  Geprüft beim Build und im Dienst mit demselben Code (`form-service/src/definition.mjs`).
+- Senden nur nach Anmeldung (oauth2-proxy). nginx überschreibt den E-Mail-Header des Browsers; der Formular-Dienst
+  antwortet nur mit gültigem `X-Form-Gateway` (Secret, nur nginx), dazu NetworkPolicy.
+- Dateien nur PNG, JPEG, PDF, Typ aus den ersten Bytes, Größe begrenzt. Webhooks nur `https`, signiert (HMAC-SHA256).
+- Modul `meetling-theme`: Freischaltung aus `zugriff.json` (Forgejo, nur lesen), keine Repo-Inhalte an den Browser.
+  Details: [formulare.md](formulare.md).
 
 ## Inhalte als fremde Eingabe
 
@@ -50,7 +54,7 @@ und `X-Robots-Tag: noindex`.
 - Images mit SBOM und Provenance.
 - Mehrstufige Dockerfiles: Build, Tests und `npm ci` laufen in eigenen Stufen. Das Website-Image enthält nur den
   statischen Export, Chat-Proxy und Theme-Service nur Node, den Quellcode und Produktionspakete, ohne npm/npx (CI prüft das).
-- Keine Secrets als `ARG`/`ENV` im Dockerfile (`THEME_GATEWAY_TOKEN`, `BASIC_AUTH_*` nur zur Laufzeit;
+- Keine Secrets als `ARG`/`ENV` im Dockerfile (`FORM_GATEWAY_TOKEN`, `BASIC_AUTH_*` nur zur Laufzeit;
   leerer Standard über `docker/04-secret-defaults.envsh`).
 
 ## Datenschutz

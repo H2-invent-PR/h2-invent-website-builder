@@ -61,3 +61,28 @@ describe("prepare-content PDFs", () => {
     expect(fs.existsSync(path.join(pub, "media", "intern.pdf"))).toBe(false);
   });
 });
+
+describe("prepare-content Formulare", () => {
+  it("prüft forms/*.yaml, schreibt forms.json und exportiert /forms/<id>.json", async () => {
+    const { source, pub, options } = workspace();
+    await write(source, "temp/x/index.md", "## X\n");
+    await write(
+      source,
+      "forms/anfrage.yaml",
+      "title: Anfrage\ndelivery:\n  mail: team\nsections:\n  - title: A\n    fields:\n      - { key: name, label: Name, type: text, required: true }\n",
+    );
+    await prepare(source, options);
+    const out = path.join(process.cwd(), options.out);
+    const forms = JSON.parse(fs.readFileSync(path.join(out, "forms.json"), "utf8"));
+    expect(forms.anfrage.delivery).toEqual({ mail: "team", attachment: "none", confirmation: true });
+    const pubDef = JSON.parse(fs.readFileSync(path.join(pub, "forms", "anfrage.json"), "utf8"));
+    expect(pubDef.id).toBe("anfrage");
+  });
+
+  it("bricht bei fehlerhaften Formularen mit Datei und Grund ab", async () => {
+    const { source, options } = workspace();
+    await write(source, "forms/kaputt.yaml", "title: X\ndelivery:\n  mail: chef@firma.de\nsections: []\n");
+    await write(source, "forms/tags.yaml", 'title: X\nfn: !!js/function "function(){}"\n');
+    await expect(prepare(source, options)).rejects.toThrow(/forms\/kaputt\.yaml: delivery\.mail[\s\S]*tags/);
+  });
+});

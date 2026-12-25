@@ -4,9 +4,12 @@
 // 3. PDFs aus öffentlichen Content-Bereichen nach public/media kopieren,
 //    Bilder nach public/content und zusätzlich als WebP (max. 1600 px) ablegen
 // 4. .content/images.json mit Breite/Höhe je Bild schreiben (für width/height im HTML)
+// 5. Formulare (forms/<id>.yaml) prüfen, nach .content/forms.json und als public/forms/<id>.json exportieren
 import fs from "node:fs/promises";
 import path from "node:path";
+import matter from "gray-matter";
 import sharp from "sharp";
+import { parseFormDefinition } from "../form-service/src/definition.mjs";
 
 const ROOT = process.cwd();
 const IMAGE_EXT = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"]);
@@ -84,7 +87,8 @@ export async function prepare(src = undefined, { out = ".content", pub = "public
   const pubContent = path.join(ROOT, pub, "content");
   const pubProtect = path.join(ROOT, pub, "protect");
   const pubMedia = path.join(ROOT, pub, "media");
-  await Promise.all([outDir, pubContent, pubProtect].map((d) => fs.rm(d, { recursive: true, force: true })));
+  const pubForms = path.join(ROOT, pub, "forms");
+  await Promise.all([outDir, pubContent, pubProtect, pubForms].map((d) => fs.rm(d, { recursive: true, force: true })));
   await fs.mkdir(outDir, { recursive: true });
   await fs.mkdir(pubMedia, { recursive: true });
   for (const entry of await fs.readdir(pubMedia, { withFileTypes: true })) {
@@ -189,11 +193,52 @@ export async function prepare(src = undefined, { out = ".content", pub = "public
     }
   }
   await fs.writeFile(path.join(outDir, "images.json"), JSON.stringify(images, null, 2));
+  const forms = await prepareForms(source, pubForms);
+  await fs.writeFile(path.join(outDir, "forms.json"), JSON.stringify(forms, null, 2));
   await fs.writeFile(path.join(outDir, "source.txt"), path.relative(ROOT, source) || ".");
-  return { source, images: Object.keys(images).length };
+  return { source, images: Object.keys(images).length, forms: Object.keys(forms).length };
+}
+
+/**
+ * Formular-Definitionen aus forms/*.yaml (YAML ohne eigene Tags) prüfen und exportieren.
+ * Fehler brechen den Build ab, damit kein kaputtes Formular online geht.
+ * @param {string} source
+ * @param {string} pubForms
+ */
+export async function prepareForms(source, pubForms) {
+  const dir = path.join(source, "forms");
+  /** @type {Record<string, unknown>} */
+  const forms = {};
+  if (!(await exists(dir))) return forms;
+  const errors = [];
+  for (const name of (await fs.readdir(dir)).sort()) {
+    const m = /^(.+)\.ya?ml$/.exec(name);
+    if (!m) continue;
+    const rel = `forms/${name}`;
+    try {
+      let data;
+      try {
+        data = matter.engines.yaml.parse(await fs.readFile(path.join(dir, name), "utf8"));
+      } catch (e) {
+        throw new Error(`${rel}: kein gültiges YAML (${e instanceof Error ? e.message.split("\n")[0] : e})`);
+      }
+      const def = parseFormDefinition(data, m[1], rel);
+      if (forms[def.id]) throw new Error(`${rel}: ID ${def.id} doppelt`);
+      forms[def.id] = def;
+    } catch (e) {
+      errors.push(e instanceof Error ? e.message : String(e));
+    }
+  }
+  if (errors.length) throw new Error(`Formulare fehlerhaft:\n${errors.join("\n")}`);
+  await fs.mkdir(pubForms, { recursive: true });
+  for (const [id, def] of Object.entries(forms))
+    await fs.writeFile(path.join(pubForms, `${id}.json`), `${JSON.stringify(def)}\n`);
+  return forms;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const res = await prepare();
-  console.log(`Content vorbereitet aus ${path.relative(ROOT, res.source)} (${res.images} Bilder)`);
+  console.log(
+    `Content vorbereitet aus ${path.relative(ROOT, res.source)} (${res.images} Bilder, ${res.forms} Formulare)`,
+  );
 }

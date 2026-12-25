@@ -1,8 +1,8 @@
 {
-  "name": "h2-invent-theme-service",
+  "name": "h2-invent-form-service",
   "private": true,
   "type": "module",
-  "description": "Theme-Konfigurator: Gespräch über LibreChat-Agent, Pull Request in Forgejo, E-Mails",
+  "description": "Formular-Dienst: Formulare aus dem Content-Repo prüfen und per E-Mail oder Webhook zustellen",
   "engines": {
     "node": ">=24"
   },

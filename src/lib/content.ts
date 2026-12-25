@@ -4,6 +4,7 @@ import matter from "gray-matter";
 import { z } from "zod";
 import { baseSchema, protectExtra, splitExtra, tempExtra, type BaseMeta } from "./schema";
 import { ContentError, renderMarkdown, type ImageInfo, type TocItem } from "./markdown";
+import type { FormDefinition } from "./forms";
 import { RESERVED_PREFIXES, CODE_ROUTES, MOVED_TO_CODE } from "../site.config";
 
 export type Section = "blog" | "tutorials" | "temp" | "protect";
@@ -16,6 +17,8 @@ export type Entry = BaseMeta & {
   file: string;
   html: string;
   toc: TocItem[];
+  /** IDs der eingebundenen Formulare */
+  forms: string[];
   readingMinutes: number;
   imageInfo?: ImageInfo;
   nav?: boolean;
@@ -29,6 +32,12 @@ export const contentRoot = () => path.resolve(process.env.CONTENT_ROOT ?? path.j
 
 function formatIssues(file: string, err: z.ZodError): string {
   return err.issues.map((i) => `${file}: Feld "${i.path.join(".") || "(Frontmatter)"}": ${i.message}`).join("\n");
+}
+
+/** Geprüfte Formular-Definitionen aus forms/*.yaml (von prepare-content geschrieben) */
+export function readForms(root = contentRoot()): Record<string, FormDefinition> {
+  const f = path.join(root, "forms.json");
+  return fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, "utf8")) as Record<string, FormDefinition>) : {};
 }
 
 function readImages(root: string): Record<string, ImageInfo> {
@@ -65,6 +74,7 @@ export async function loadAll(root = contentRoot(), today = new Date().toISOStri
   if (!fs.existsSync(root))
     throw new ContentError(`Content-Ordner fehlt: ${root}. Bitte "npm run prepare-content" ausführen.`);
   const images = readImages(root);
+  const forms = readForms(root);
   const entries: Entry[] = [];
   const errors: string[] = [];
 
@@ -106,7 +116,7 @@ export async function loadAll(root = contentRoot(), today = new Date().toISOStri
         }
       }
       try {
-        const md = await renderMarkdown(content, { file: rel, dir, images });
+        const md = await renderMarkdown(content, { file: rel, dir, images, forms });
         const href =
           section === "temp"
             ? `${m.url}/`

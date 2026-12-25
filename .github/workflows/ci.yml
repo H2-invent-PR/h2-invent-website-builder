@@ -103,9 +103,10 @@ jobs:
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 1; done
           curl -fsS -o /dev/null http://127.0.0.1:8080/
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/protect/partner/)" != "200"
-          # Theme-Konfigurator nur mit Anmeldung (ohne oauth2-proxy also nie 200)
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/tools/konfigurator/)" != "200"
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/theme/session)" != "200"
+          # Formular-API nur mit Anmeldung (ohne oauth2-proxy also nie 200); Definitionen sind öffentlich
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/form/theme/session)" != "200"
+          curl -fsS -o /dev/null http://127.0.0.1:8080/forms/theme.json
+          curl -fsS http://127.0.0.1:8080/tools/konfigurator/ | grep -q 'data-form-id="theme"'
           curl -sI http://127.0.0.1:8080/ | grep -qi 'x-content-type-options: nosniff'
           test "$(docker exec web id -u)" = "101"
           # Alte Adressen werden umgeleitet
@@ -124,18 +125,18 @@ jobs:
           # Mehrstufiger Build: im finalen Image kein npm/npx
           test -z "$(docker exec chat sh -c 'command -v npm npx || true')"
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'origin: https://boese.example' -H 'content-type: application/json' -d '{}' http://127.0.0.1:8081/api/chat)" = "403"
-      - name: Theme-Service-Image bauen und prüfen
+      - name: Formular-Dienst-Image bauen und prüfen
         run: |
-          docker build -t theme-service:ci theme-service
+          docker build -t form-service:ci form-service
           docker run -d --name theme --read-only -p 8082:8082 \
-            -e LIBRECHAT_URL=http://127.0.0.1:1 -e LIBRECHAT_API_KEY=ci -e LIBRECHAT_AGENT_ID=agent_ci \
+            -e FORM_DEFINITIONS_URL=http://127.0.0.1:1/forms/ \
             -e FORGEJO_URL=http://127.0.0.1:1 -e FORGEJO_REPO=h2/themes -e FORGEJO_TOKEN=ci \
-            -e SMTP_HOST=127.0.0.1 -e MAIL_FROM=ci@example.org -e MAIL_TEAM=ci@example.org \
-            -e THEME_GATEWAY_TOKEN=ci-gateway-token-ci-gateway-token-ci theme-service:ci
+            -e SMTP_HOST=127.0.0.1 -e MAIL_FROM=ci@example.org -e FORM_MAIL_THEMES=ci@example.org \
+            -e FORM_GATEWAY_TOKEN=ci-gateway-token-ci-gateway-token-ci form-service:ci
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8082/healthz && break; sleep 1; done
           test "$(docker exec theme id -u)" = "1000"
-          # Mehrstufiger Build: im finalen Image kein npm/npx, keine Lockfiles, nur Produktionspakete und Standardfragen
+          # Mehrstufiger Build: im finalen Image kein npm/npx, keine Lockfiles, nur Produktionspakete
           test -z "$(docker exec theme sh -c 'command -v npm npx || true')"
-          test "$(docker exec theme ls /app)" = "$(printf 'node_modules\nquestions.default.json\nsrc')"
+          test "$(docker exec theme ls /app)" = "$(printf 'node_modules\nsrc')"
           # Ohne Gateway-Token (also nicht über nginx) kein Zugriff, auch mit gefälschter E-Mail
-          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'x-auth-request-email: a@b.example' http://127.0.0.1:8082/api/theme/session)" = "401"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'x-auth-request-email: a@b.example' http://127.0.0.1:8082/api/form/theme/session)" = "401"
