@@ -4,12 +4,11 @@ oauth2-proxy meldet Besucher über Keycloak an. nginx im Website-Container fragt
 geschützte Seiten ausliefert. oauth2-proxy liefert selbst keine Seiten aus (`upstreams = ["static://202"]`), er
 beantwortet nur die Frage „angemeldet und berechtigt?“.
 
-| Bereich                         | Anfrage von nginx an oauth2-proxy         | Ergebnis                                                       |
-| ------------------------------- | ----------------------------------------- | -------------------------------------------------------------- |
-| `/protect/<gruppe>/`            | `/oauth2/auth?allowed_groups=<gruppe>`    | nur Mitglieder der Keycloak-Gruppe                             |
-| `/tools/konfigurator/`          | `/oauth2/auth` (ohne Gruppe)              | jede angemeldete Person; die Berechtigung prüft `zugriff.json` |
-| `/api/theme/`                   | `/oauth2/auth` (ohne Gruppe)              | wie oben; nginx gibt die E-Mail aus oauth2-proxy weiter        |
-| `/oauth2/…` (Anmeldung, Logout) | wird direkt an oauth2-proxy durchgereicht | Anmeldung, Callback, Abmeldung, Name für die Anmeldeleiste     |
+| Bereich                         | Anfrage von nginx an oauth2-proxy         | Ergebnis                                                          |
+| ------------------------------- | ----------------------------------------- | ----------------------------------------------------------------- |
+| `/protect/<gruppe>/`            | `/oauth2/auth?allowed_groups=<gruppe>`    | nur Mitglieder der Keycloak-Gruppe                                |
+| `/api/form/`                    | `/oauth2/auth` (ohne Gruppe)              | jede angemeldete Person; nginx gibt die E-Mail weiter (Formulare) |
+| `/oauth2/…` (Anmeldung, Logout) | wird direkt an oauth2-proxy durchgereicht | Anmeldung, Callback, Abmeldung, Name für die Anmeldeleiste        |
 
 ```
 Browser ──► Ingress ──► nginx (Website) ──auth_request──► oauth2-proxy ──► Keycloak
@@ -53,9 +52,9 @@ Unter **Clients → h2-invent-website → Client scopes → h2-invent-website-de
    Kleinbuchstaben, Ziffern und Bindestrich.
 2. **Benutzer** anlegen und den Gruppen zuordnen.
 3. **E-Mail-Adresse** jedes Benutzers eintragen und „Email verified“ setzen. Ohne bestätigte Adresse lehnt
-   oauth2-proxy die Anmeldung ab. Für den Theme-Konfigurator ist die E-Mail-Adresse zugleich die Identität, die
+   oauth2-proxy die Anmeldung ab. Für Formulare ist die E-Mail-Adresse zugleich die Identität, die
    gegen `zugriff.json` geprüft wird.
-4. Kunden für den Theme-Konfigurator brauchen **keine** Gruppe, nur ein Konto mit bestätigter E-Mail-Adresse.
+4. Kunden für Formulare (z. B. Theme) brauchen **keine** Gruppe, nur ein Konto mit bestätigter E-Mail-Adresse.
 
 ## 4. Secrets erzeugen
 
@@ -90,16 +89,16 @@ Start mit `--config=/etc/oauth2-proxy/oauth2-proxy.cfg` (ConfigMap aus Schritt 4
 
 Fest in `oauth2-proxy.cfg` und nicht ändern:
 
-| Einstellung                                                                             | Warum                                                                           |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `provider = "keycloak-oidc"`, `oidc_groups_claim = "groups"`                            | liest die Gruppen aus dem Mapper aus Schritt 2                                  |
-| `code_challenge_method = "S256"`                                                        | PKCE                                                                            |
-| `upstreams = ["static://202"]`                                                          | oauth2-proxy liefert keine Inhalte aus, nur Ja/Nein                             |
-| `set_xauthrequest = true`                                                               | gibt `X-Auth-Request-Email` an nginx zurück; der Theme-Konfigurator braucht das |
-| `reverse_proxy = true`                                                                  | glaubt `X-Forwarded-*` nur von `OAUTH2_PROXY_TRUSTED_PROXY_IPS`                 |
-| `email_domains = ["*"]`                                                                 | jede Domain; wer was darf, entscheiden Gruppen bzw. `zugriff.json`              |
-| Cookie `_h2_protect`, `secure`, `httponly`, `samesite=lax`, 8 h, Erneuerung alle 15 min | Sitzung, technisch notwendig                                                    |
-| Pfad-Präfix `/oauth2` (Standard)                                                        | nginx erwartet `/oauth2/auth`, `/oauth2/start`, `/oauth2/callback`              |
+| Einstellung                                                                             | Warum                                                                   |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `provider = "keycloak-oidc"`, `oidc_groups_claim = "groups"`                            | liest die Gruppen aus dem Mapper aus Schritt 2                          |
+| `code_challenge_method = "S256"`                                                        | PKCE                                                                    |
+| `upstreams = ["static://202"]`                                                          | oauth2-proxy liefert keine Inhalte aus, nur Ja/Nein                     |
+| `set_xauthrequest = true`                                                               | gibt `X-Auth-Request-Email` an nginx zurück; die Formulare brauchen das |
+| `reverse_proxy = true`                                                                  | glaubt `X-Forwarded-*` nur von `OAUTH2_PROXY_TRUSTED_PROXY_IPS`         |
+| `email_domains = ["*"]`                                                                 | jede Domain; wer was darf, entscheiden Gruppen bzw. `zugriff.json`      |
+| Cookie `_h2_protect`, `secure`, `httponly`, `samesite=lax`, 8 h, Erneuerung alle 15 min | Sitzung, technisch notwendig                                            |
+| Pfad-Präfix `/oauth2` (Standard)                                                        | nginx erwartet `/oauth2/auth`, `/oauth2/start`, `/oauth2/callback`      |
 
 ## 6. Website-Container (nginx)
 
@@ -187,37 +186,36 @@ veröffentlicht.
 SITE=https://h2-invent.com
 # Ohne Anmeldung: Weiterleitung zur Anmeldung (302 auf /oauth2/start…)
 curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' "$SITE/protect/partner/"
-curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' "$SITE/tools/konfigurator/"
 # API ohne Anmeldung: 401 als JSON
-curl -s -w ' %{http_code}\n' "$SITE/api/theme/session"
+curl -s -w ' %{http_code}\n' "$SITE/api/form/theme/session"
 # oauth2-proxy selbst (Sidecar): OK
 kubectl exec deploy/website -c website -- wget -qO- http://127.0.0.1:4180/ping
 ```
 
 Danach im Browser: `/protect/partner/` mit einem Mitglied der Gruppe (Seite erscheint), mit einem anderen Konto
-(„Kein Zugriff“), `/tools/konfigurator/` (Begrüßung mit der angemeldeten E-Mail-Adresse), „Abmelden“ (zurück zur
+(„Kein Zugriff“), eine Seite mit Formular (nach „Anmelden“ erscheint das Formular mit der angemeldeten E-Mail-Adresse), „Abmelden“ (zurück zur
 Startseite, auch in Keycloak abgemeldet).
 
 ## 9. Fehlersuche
 
 Erst ins Log von nginx schauen (`kubectl logs deploy/website -c website`), dann ins Log von oauth2-proxy.
 
-| Symptom                                                                                                | Ursache                                                                           | Lösung                                                                                                                                                            |
-| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 500 auf `/protect/…`, `/tools/konfigurator/`, `/api/theme/`; Log `auth request unexpected status: 502` | nginx erreicht oauth2-proxy nicht                                                 | `OAUTH2_PROXY_UPSTREAM`, Pod-Status, NetworkPolicy prüfen (Schritt 6 und 7)                                                                                       |
-| 500, Log `auth request unexpected status: 404`                                                         | oauth2-proxy mit anderem Pfad-Präfix                                              | Standard `/oauth2` verwenden                                                                                                                                      |
-| nginx startet nicht: `host not found in upstream`                                                      | Name in `OAUTH2_PROXY_UPSTREAM` beim Start nicht auflösbar                        | Service anlegen bzw. oauth2-proxy zuerst starten                                                                                                                  |
-| Anmeldung bei Keycloak klappt, danach 502; nginx-Log `upstream sent too big header`                    | Sitzungscookie mit Keycloak-Tokens ist größer als die nginx-Puffer                | Image mit größeren Puffern (ab PR #37) verwenden                                                                                                                  |
-| Keycloak meldet „Invalid parameter: redirect_uri“                                                      | `OAUTH2_PROXY_REDIRECT_URL` fehlt in „Valid redirect URIs“                        | Adresse in Keycloak exakt eintragen (Schritt 1)                                                                                                                   |
-| Nach der Anmeldung 500 von oauth2-proxy, Log nennt eine nicht bestätigte E-Mail                        | E-Mail-Adresse in Keycloak nicht bestätigt                                        | „Email verified“ setzen (Schritt 3)                                                                                                                               |
-| Nach der Anmeldung „Kein Zugriff“ (403) auf `/protect/…`                                               | Gruppe fehlt im Token oder heißt anders                                           | Mapper „Full group path“ aus, Gruppenname gleich Ordnername (Schritt 2 und 3)                                                                                     |
-| Endlose Weiterleitung zur Anmeldung                                                                    | Cookie wird nicht gesetzt: Website läuft ohne HTTPS (`cookie_secure`)             | nur über HTTPS aufrufen; lokal steht `OAUTH2_PROXY_COOKIE_SECURE=false` in `deploy/dev`                                                                           |
-| oauth2-proxy startet nicht: „missing setting for email validation: email-domain …“                     | Konfigurationsdatei nicht geladen (`--config` fehlt oder Datei nicht eingebunden) | `--config=/etc/oauth2-proxy/oauth2-proxy.cfg` und Datei einbinden (Schritt 5, Variante D); ohne Datei fehlen auch Provider, `static://202` und `set_xauthrequest` |
-| oauth2-proxy startet nicht: „trusted_proxy_ips[0] (10.108.0.1/24) could not be recognized“             | CIDR mit Host-Adresse statt Netzadresse                                           | Netzadresse angeben: `10.108.0.0/24`                                                                                                                              |
-| oauth2-proxy startet nicht: „cookie_secret from file … is 45 bytes“                                    | Secret-Datei endet mit Zeilenumbruch                                              | Secret ohne Zeilenumbruch neu anlegen (Variante D)                                                                                                                |
-| oauth2-proxy startet nicht: „cookie_secret must be 16, 24, or 32 bytes“                                | Cookie-Secret falsch erzeugt                                                      | neu erzeugen wie in Schritt 4                                                                                                                                     |
-| „Unable to verify OIDC token“ oder „audience“ im Log                                                   | Audience-Mapper fehlt oder Issuer-URL falsch                                      | Mapper aus Schritt 2, `OAUTH2_PROXY_OIDC_ISSUER_URL` ohne `/auth` und ohne Schrägstrich am Ende                                                                   |
-| Theme-Konfigurator: „nicht freigeschaltet“ trotz Anmeldung                                             | E-Mail-Adresse bzw. Domain fehlt in `zugriff.json`                                | Eintrag in `zugriff.json` (siehe [theme-konfigurator.md](theme-konfigurator.md))                                                                                  |
+| Symptom                                                                                    | Ursache                                                                           | Lösung                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 500 auf `/protect/…` oder `/api/form/`; Log `auth request unexpected status: 502`          | nginx erreicht oauth2-proxy nicht                                                 | `OAUTH2_PROXY_UPSTREAM`, Pod-Status, NetworkPolicy prüfen (Schritt 6 und 7)                                                                                       |
+| 500, Log `auth request unexpected status: 404`                                             | oauth2-proxy mit anderem Pfad-Präfix                                              | Standard `/oauth2` verwenden                                                                                                                                      |
+| nginx startet nicht: `host not found in upstream`                                          | Name in `OAUTH2_PROXY_UPSTREAM` beim Start nicht auflösbar                        | Service anlegen bzw. oauth2-proxy zuerst starten                                                                                                                  |
+| Anmeldung bei Keycloak klappt, danach 502; nginx-Log `upstream sent too big header`        | Sitzungscookie mit Keycloak-Tokens ist größer als die nginx-Puffer                | Image mit größeren Puffern (ab PR #37) verwenden                                                                                                                  |
+| Keycloak meldet „Invalid parameter: redirect_uri“                                          | `OAUTH2_PROXY_REDIRECT_URL` fehlt in „Valid redirect URIs“                        | Adresse in Keycloak exakt eintragen (Schritt 1)                                                                                                                   |
+| Nach der Anmeldung 500 von oauth2-proxy, Log nennt eine nicht bestätigte E-Mail            | E-Mail-Adresse in Keycloak nicht bestätigt                                        | „Email verified“ setzen (Schritt 3)                                                                                                                               |
+| Nach der Anmeldung „Kein Zugriff“ (403) auf `/protect/…`                                   | Gruppe fehlt im Token oder heißt anders                                           | Mapper „Full group path“ aus, Gruppenname gleich Ordnername (Schritt 2 und 3)                                                                                     |
+| Endlose Weiterleitung zur Anmeldung                                                        | Cookie wird nicht gesetzt: Website läuft ohne HTTPS (`cookie_secure`)             | nur über HTTPS aufrufen; lokal steht `OAUTH2_PROXY_COOKIE_SECURE=false` in `deploy/dev`                                                                           |
+| oauth2-proxy startet nicht: „missing setting for email validation: email-domain …“         | Konfigurationsdatei nicht geladen (`--config` fehlt oder Datei nicht eingebunden) | `--config=/etc/oauth2-proxy/oauth2-proxy.cfg` und Datei einbinden (Schritt 5, Variante D); ohne Datei fehlen auch Provider, `static://202` und `set_xauthrequest` |
+| oauth2-proxy startet nicht: „trusted_proxy_ips[0] (10.108.0.1/24) could not be recognized“ | CIDR mit Host-Adresse statt Netzadresse                                           | Netzadresse angeben: `10.108.0.0/24`                                                                                                                              |
+| oauth2-proxy startet nicht: „cookie_secret from file … is 45 bytes“                        | Secret-Datei endet mit Zeilenumbruch                                              | Secret ohne Zeilenumbruch neu anlegen (Variante D)                                                                                                                |
+| oauth2-proxy startet nicht: „cookie_secret must be 16, 24, or 32 bytes“                    | Cookie-Secret falsch erzeugt                                                      | neu erzeugen wie in Schritt 4                                                                                                                                     |
+| „Unable to verify OIDC token“ oder „audience“ im Log                                       | Audience-Mapper fehlt oder Issuer-URL falsch                                      | Mapper aus Schritt 2, `OAUTH2_PROXY_OIDC_ISSUER_URL` ohne `/auth` und ohne Schrägstrich am Ende                                                                   |
+| Theme-Formular: „nicht freigeschaltet“ trotz Anmeldung                                     | E-Mail-Adresse bzw. Domain fehlt in `zugriff.json`                                | Eintrag in `zugriff.json` (siehe [formulare.md](formulare.md))                                                                                                    |
 
 ## Lokal testen
 

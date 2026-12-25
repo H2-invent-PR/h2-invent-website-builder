@@ -1,0 +1,79 @@
+# Beispiel: Formular-Dienst als eigener Deployment + Service. Nur Pods der Website dürfen ihn erreichen.
+# Anleitung: docs/formulare.md. Secrets anlegen:
+#   kubectl create secret generic form-service \
+#     --from-literal=gateway-token="$(openssl rand -hex 32)" \
+#     --from-literal=smtp-password='<SMTP-Passwort>' \
+#     --from-literal=webhook-crm-secret="$(openssl rand -hex 32)" \
+#     --from-literal=forgejo-token='<Token des Bot-Benutzers, nur read:repository (Modul meetling-theme)>'
+# Im Website-Container: FORM_SERVICE_UPSTREAM=form-service:8082 und FORM_GATEWAY_TOKEN aus demselben Secret.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: form-service
+spec:
+  replicas: 1 # Rate-Limits und Doppel-Schutz liegen im Speicher: eine Instanz
+  selector:
+    matchLabels: { app: form-service }
+  template:
+    metadata:
+      labels: { app: form-service }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: form-service
+          image: reg.h2-invent.com/h2-invent-website/form-service:<version>
+          ports: [{ containerPort: 8082, name: http }]
+          env:
+            # Definitionen der Formulare (aus forms/*.yaml) liest der Dienst von der Website
+            - { name: FORM_DEFINITIONS_URL, value: "http://website:8080/forms/" }
+            - { name: SITE_URL, value: "https://h2-invent.com" }
+            # Empfänger je Schlüssel aus delivery.mail (FORM_MAIL_<SCHLÜSSEL>, Bindestrich → _)
+            - { name: FORM_MAIL_THEMES, value: "themes@h2-invent.com" }
+            # Webhook je Schlüssel aus delivery.webhook (nur https)
+            - { name: FORM_WEBHOOK_CRM_URL, value: "https://<crm>/hooks/formulare" }
+            - name: FORM_WEBHOOK_CRM_SECRET
+              valueFrom: { secretKeyRef: { name: form-service, key: webhook-crm-secret } }
+            - { name: SMTP_HOST, value: "<mailserver>" }
+            - { name: SMTP_USER, value: "formulare@h2-invent.com" }
+            - { name: MAIL_FROM, value: "H2 invent <formulare@h2-invent.com>" }
+            - name: SMTP_PASSWORD
+              valueFrom: { secretKeyRef: { name: form-service, key: smtp-password } }
+            - name: FORM_GATEWAY_TOKEN
+              valueFrom: { secretKeyRef: { name: form-service, key: gateway-token } }
+            # Nur für module: meetling-theme (Freischaltung über zugriff.json)
+            - { name: FORGEJO_URL, value: "https://<forgejo>" }
+            - { name: FORGEJO_REPO, value: "h2/meetling-themes" }
+            - name: FORGEJO_TOKEN
+              valueFrom: { secretKeyRef: { name: form-service, key: forgejo-token } }
+          readinessProbe: { httpGet: { path: /healthz, port: http } }
+          livenessProbe: { httpGet: { path: /healthz, port: http } }
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: form-service
+spec:
+  selector: { app: form-service }
+  ports: [{ port: 8082, targetPort: http }]
+---
+# Nur die Website (nginx) darf den Theme-Service erreichen
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: form-service-nur-website
+spec:
+  podSelector: { matchLabels: { app: form-service } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: website } } }]
+      ports: [{ port: 8082 }]

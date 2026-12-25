@@ -1,0 +1,22 @@
+# Beispiel für ein allgemeines Formular (Builder-Tests): Webhook statt E-Mail, Auswahl, Textfeld, PDF.
+title: Workshop-Anfrage
+description: Fragen Sie einen Workshop zu Meetling an.
+submitLabel: Anfrage senden
+delivery:
+  webhook: crm
+  confirmation: false
+sections:
+  - title: Ihr Workshop
+    fields:
+      - { key: firma, label: Firma, type: text, required: true }
+      - key: thema
+        label: Thema
+        type: select
+        required: true
+        options:
+          - { value: einfuehrung, label: Einführung in Meetling }
+          - { value: admin, label: Administration }
+      - { key: teilnehmende, label: Anzahl Teilnehmende, type: number, min: 1, max: 200 }
+      - { key: wunsch, label: Ihre Wünsche, type: textarea, max: 2000 }
+uploads:
+  - { key: agenda, label: Agenda (optional), types: [pdf], maxMb: 2 }

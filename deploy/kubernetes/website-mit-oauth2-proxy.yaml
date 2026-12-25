@@ -27,10 +27,10 @@ spec:
           env:
             - { name: CHAT_PROXY_UPSTREAM, value: "website-chat:8081" }
             - { name: REAL_IP_FROM, value: "<Pod-Netz des Ingress>" }
-            # Theme-Konfigurator (eigener Dienst, siehe deploy/kubernetes/theme-service.yaml)
-            - { name: THEME_SERVICE_UPSTREAM, value: "theme-service:8082" }
-            - name: THEME_GATEWAY_TOKEN
-              valueFrom: { secretKeyRef: { name: theme-service, key: gateway-token } }
+            # Formulare (eigener Dienst, siehe deploy/kubernetes/form-service.yaml)
+            - { name: FORM_SERVICE_UPSTREAM, value: "form-service:8082" }
+            - name: FORM_GATEWAY_TOKEN
+              valueFrom: { secretKeyRef: { name: form-service, key: gateway-token } }
             # Optional für Test-/Vorschausysteme: Passwortschutz per Basic Auth und noindex
             # - { name: ROBOTS_NOINDEX, value: "true" }
             # - { name: BASIC_AUTH_USER, value: "vorschau" }

@@ -46,7 +46,7 @@ docs/               Architektur, Betrieb, Sicherheit, Inhalte
 
 Weitere Details: [docs/architektur.md](docs/architektur.md), [docs/betrieb.md](docs/betrieb.md),
 [docs/sicherheit.md](docs/sicherheit.md), [docs/inhalte.md](docs/inhalte.md),
-[docs/oauth2-proxy.md](docs/oauth2-proxy.md), [docs/theme-konfigurator.md](docs/theme-konfigurator.md).
+[docs/oauth2-proxy.md](docs/oauth2-proxy.md), [docs/formulare.md](docs/formulare.md).
 
 ## Mitarbeiten
 

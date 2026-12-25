@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSection } from "@/lib/content";
 import { ProtectBar } from "@/components/ProtectBar";
+import { ContentBody } from "@/components/ContentBody";
 
 // Geschützter Bereich: statisch im Export, Zugriff prüft ausschließlich der oauth2-proxy vor nginx.
 export const dynamicParams = false;
@@ -21,7 +22,9 @@ export default async function Page({ params }: { params: Promise<{ group: string
         <div className="bar" />
         <h1 className="mt-6 text-[clamp(34px,4.4vw,52px)] font-bold">{e.title}</h1>
         <p className="mt-5 max-w-[720px] text-lg text-ink-2">{e.description}</p>
-        <div className="prose-h2 mt-10 max-w-[760px]" dangerouslySetInnerHTML={{ __html: e.html }} />
+        <div className="mt-10">
+          <ContentBody html={e.html} className="prose-h2 max-w-[760px]" />
+        </div>
       </article>
     </>
   );

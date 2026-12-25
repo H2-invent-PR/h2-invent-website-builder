@@ -5,6 +5,7 @@ import { PostCard } from "./PostCard";
 import { SectionHead } from "./Section";
 import { JsonLd } from "./JsonLd";
 import { articleNode, breadcrumbNode, entryImage, graph, webPageNode, type Crumb } from "@/lib/seo";
+import { ContentBody } from "@/components/ContentBody";
 
 export function Article({
   e,
@@ -82,7 +83,9 @@ export function Article({
           </figure>
         )}
         <div className="wrap grid gap-12 pt-16 lg:grid-cols-12">
-          <div className="prose-h2 max-w-[720px] lg:col-span-8" dangerouslySetInnerHTML={{ __html: e.html }} />
+          <div className="lg:col-span-8">
+            <ContentBody html={e.html} className="prose-h2 max-w-[720px]" />
+          </div>
           <aside className="lg:col-span-3 lg:col-start-10">
             <div className="sticky top-28 text-[15px]">
               {e.toc.length > 1 && (

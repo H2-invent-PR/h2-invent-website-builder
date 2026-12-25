@@ -43,9 +43,9 @@ USER 101
 ENV OAUTH2_PROXY_UPSTREAM=127.0.0.1:4180
 # Chat-Proxy für den KI-Assistenten (Sidecar oder Service). Ohne ihn antwortet /api/chat mit 503.
 ENV CHAT_PROXY_UPSTREAM=127.0.0.1:8081
-# Theme-Service für /tools/konfigurator/ (eigener Container).
-# THEME_GATEWAY_TOKEN gleich wie im Theme-Service, nur zur Laufzeit als Secret setzen (Standard leer, siehe 04-secret-defaults.envsh).
-ENV THEME_SERVICE_UPSTREAM=127.0.0.1:8082
+# Formular-Dienst (eigener Container). FORM_GATEWAY_TOKEN gleich wie im Formular-Dienst, nur zur Laufzeit als Secret
+# setzen (Standard leer, siehe 04-secret-defaults.envsh).
+ENV FORM_SERVICE_UPSTREAM=127.0.0.1:8082
 # Netz des Ingress/Reverse-Proxys, dem X-Forwarded-For geglaubt wird
 ENV REAL_IP_FROM=127.0.0.1
 # true auf Test- und Dev-Systemen: robots.txt sperrt alles, jede Antwort trägt X-Robots-Tag: noindex

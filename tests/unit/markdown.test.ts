@@ -66,4 +66,25 @@ describe("Überschriften aus Markdown", () => {
   it("saubere Struktur bleibt unverändert", async () => {
     expect(await levels("## A\n\n### B\n\n## C")).toEqual([2, 3, 2]);
   });
+
+  it("bindet Formulare per ```form ein und bricht bei unbekannter ID ab", async () => {
+    const forms = { theme: { title: "Ihr Meetling-Theme" } };
+    const r = await renderMarkdown("Text\n\n```form\nid: theme\n```\n\nDanach", {
+      file: "temp/x/index.md",
+      dir: "temp/x",
+      images: {},
+      forms,
+    });
+    expect(r.forms).toEqual(["theme"]);
+    expect(r.html).toMatch(/<div data-form="theme" class="form-embed"><p>Formular: Ihr Meetling-Theme\./);
+    expect(r.html).not.toContain("<pre>");
+    const kurz = await renderMarkdown("```form\ntheme\n```", { file: "f", dir: "d", images: {}, forms });
+    expect(kurz.forms).toEqual(["theme"]);
+    await expect(renderMarkdown("```form\nid: fehlt\n```", { file: "f", dir: "d", images: {}, forms })).rejects.toThrow(
+      /Formular "fehlt" nicht gefunden/,
+    );
+    // Normale Code-Blöcke bleiben Code
+    const code = await renderMarkdown("```yaml\nid: theme\n```", { file: "f", dir: "d", images: {}, forms });
+    expect(code.forms).toEqual([]);
+  });
 });

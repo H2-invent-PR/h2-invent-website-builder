@@ -7,9 +7,9 @@ Healthcheck: `GET /healthz`. Das Dateisystem kann schreibgeschützt sein, dann b
 `/tmp` und `/etc/nginx/conf.d` ein beschreibbares Volume (emptyDir), weil die Konfiguration beim Start aus
 dem Template erzeugt wird.
 
-| Env-Variable            | Standard         | Zweck                                                                                     |
-| ----------------------- | ---------------- | ----------------------------------------------------------------------------------------- |
-| `OAUTH2_PROXY_UPSTREAM` | `127.0.0.1:4180` | oauth2-proxy (Sidecar oder Service) für `/protect`, `/tools/konfigurator/`, `/api/theme/` |
+| Env-Variable            | Standard         | Zweck                                                               |
+| ----------------------- | ---------------- | ------------------------------------------------------------------- |
+| `OAUTH2_PROXY_UPSTREAM` | `127.0.0.1:4180` | oauth2-proxy (Sidecar oder Service) für `/protect` und `/api/form/` |
 
 ## Geschützter Bereich mit Keycloak
 
@@ -59,10 +59,10 @@ Keycloak-Admin: <http://localhost:8180/admin> (`admin` / `admin`). `npm run buil
 `docker compose -f deploy/dev/docker-compose.yml restart website`. Alle Zugangsdaten dort sind Testwerte nur für die
 lokale Umgebung.
 
-## Theme-Konfigurator
+## Formulare
 
-Eigener Container `theme-service` hinter nginx und oauth2-proxy, Seite `/tools/konfigurator/`. Einrichtung von
-Forgejo, LibreChat, SMTP und Kubernetes: [theme-konfigurator.md](theme-konfigurator.md).
+Formulare aus dem Content-Repo, eigener Container `form-service` hinter nginx und oauth2-proxy, Zustellung per E-Mail
+oder Webhook. Einrichtung: [formulare.md](formulare.md).
 
 ## Releases
 

@@ -13,3 +13,4 @@ src/generated
 *.md
 !content/**/*.md
 !content-sample/**/*.md
+public/forms

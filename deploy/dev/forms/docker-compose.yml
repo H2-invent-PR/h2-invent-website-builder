@@ -1,0 +1,74 @@
+# Lokale Testumgebung für Formulare aus dem Content-Repo, zusammen mit deploy/dev/docker-compose.yml:
+#
+#   npm run build && (cd form-service && npm ci)
+#   C="docker compose -f deploy/dev/docker-compose.yml -f deploy/dev/forms/docker-compose.yml"
+#   $C up -d keycloak oauth2-proxy forgejo mailpit webhook-mock
+#   sh deploy/dev/forms/setup.sh        # Forgejo: Repo h2/themes mit zugriff.json (Modul meetling-theme), Lese-Token
+#   $C up -d form-service website
+#
+# Beispiele aus content-sample: http://localhost:8080/tools/konfigurator/ (Theme, Zustellung per E-Mail an Mailpit)
+# und http://localhost:8080/workshop-anfrage/ (Zustellung per Webhook an webhook-mock, Log in forms/logs/).
+# Anmeldung partner-test / partner-test (für das Theme freigeschaltet), kunde-test / kunde-test (nicht freigeschaltet).
+# Forgejo: http://localhost:3000 (h2admin / siehe setup.sh), Mails: http://localhost:8025 (Mailpit).
+# Alle Zugangsdaten hier sind Testwerte nur für die lokale Umgebung.
+# Pfade sind relativ zu deploy/dev/ (Verzeichnis der ersten Compose-Datei).
+
+services:
+  website:
+    environment:
+      FORM_SERVICE_UPSTREAM: form-service:8082
+      FORM_GATEWAY_TOKEN: form-gateway-lokal-lokal-lokal-lokal
+
+  forgejo:
+    # Forgejo 17.0.4 (Spiegel data.forgejo.org), per Digest gepinnt
+    image: data.forgejo.org/forgejo/forgejo@sha256:e48e91547a2d7dcfc32e667d27a5b168e3e38d08e8d242dcfdc3d945d725ea66
+    environment:
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__database__DB_TYPE: sqlite3
+      FORGEJO__server__ROOT_URL: http://localhost:3000/
+      FORGEJO__server__HTTP_PORT: "3000"
+      FORGEJO__service__DISABLE_REGISTRATION: "true"
+    ports: ["3000:3000"]
+
+  mailpit:
+    image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    ports: ["8025:8025"]
+
+  webhook-mock:
+    image: node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
+    command: ["node", "/mock/webhook-mock.mjs"]
+    environment:
+      WEBHOOK_SECRET: webhook-secret-lokal-lokal-lokal-lokal
+    volumes:
+      - ./forms/webhook-mock.mjs:/mock/webhook-mock.mjs:ro
+      - ./forms/logs:/logs
+
+  form-service:
+    # Lokal ohne Image-Build: Quellcode und node_modules aus form-service/ (vorher npm ci)
+    image: node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
+    working_dir: /app
+    command: ["node", "src/server.mjs"]
+    read_only: true
+    user: node
+    volumes:
+      - ../../form-service:/app:ro
+    env_file:
+      - path: ./forms/forgejo-token.env # von setup.sh erzeugt, nicht im Repo
+        required: false
+    environment:
+      SITE_URL: http://localhost:8080
+      FORM_GATEWAY_TOKEN: form-gateway-lokal-lokal-lokal-lokal
+      FORM_DEFINITIONS_URL: http://website:8080/forms/
+      FORM_DEFINITIONS_TTL_MS: "5000"
+      # Empfänger je Schlüssel aus forms/*.yaml (delivery.mail / delivery.webhook)
+      FORM_MAIL_THEMES: team@h2-invent.test
+      FORM_WEBHOOK_CRM_URL: http://webhook-mock:8090/crm
+      FORM_WEBHOOK_CRM_SECRET: webhook-secret-lokal-lokal-lokal-lokal
+      FORM_WEBHOOK_ALLOW_HTTP: "true" # nur lokal; im Betrieb nur https
+      FORGEJO_URL: http://forgejo:3000
+      FORGEJO_REPO: h2/themes
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_REQUIRE_TLS: "false"
+      MAIL_FROM: Formulare <formulare@h2-invent.test>
+    depends_on: [forgejo, mailpit, webhook-mock]

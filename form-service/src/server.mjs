@@ -1,19 +1,20 @@
-// HTTP-Server des Theme-Services. Läuft als eigener Container hinter nginx (oauth2-proxy davor).
+// HTTP-Server des Formular-Dienstes. Läuft als eigener Container hinter nginx (oauth2-proxy davor).
 import fs from "node:fs";
 import http from "node:http";
 import { createForgejo } from "./forgejo.mjs";
-import { createThemeHandler, LIMITS, loadConfig } from "./handler.mjs";
+import { createFormHandler, LIMITS, loadConfig } from "./handler.mjs";
 import { createMailer } from "./mail.mjs";
 
 const cfg = loadConfig(process.env, (p) => fs.readFileSync(p, "utf8"));
 console.log(
-  `Theme-Service: KI ${cfg.agent.url}${cfg.agent.path} (Modell ${cfg.agent.model}), Forgejo ${cfg.forgejo.url}/${cfg.forgejo.repo} ` +
-    `(Basis ${cfg.forgejo.baseBranch}), SMTP ${cfg.mail.host}:${cfg.mail.port}, Gateway-Token ${cfg.gatewayToken.length} Zeichen`,
+  `Formular-Dienst: Definitionen ${cfg.definitionsUrl}, Empfänger ${Object.keys(cfg.recipients).join(", ") || "-"}, ` +
+    `Webhooks ${Object.keys(cfg.webhooks).join(", ") || "-"}, SMTP ${cfg.mail.host ? `${cfg.mail.host}:${cfg.mail.port}` : "-"}, ` +
+    `Forgejo ${cfg.forgejo.url ? `${cfg.forgejo.url}/${cfg.forgejo.repo}` : "-"}, Gateway-Token ${cfg.gatewayToken.length} Zeichen`,
 );
-const handle = createThemeHandler(cfg, {
+const handle = createFormHandler(cfg, {
   fetch,
-  forgejo: createForgejo(cfg.forgejo, fetch),
-  mailer: createMailer(cfg.mail),
+  forgejo: cfg.forgejo.url ? createForgejo(cfg.forgejo, fetch) : null,
+  mailer: cfg.mail.host ? createMailer(cfg.mail) : null,
   log: (m) => console.error(m),
 });
 
@@ -28,7 +29,7 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify(body));
   };
   const path = (req.url ?? "/").split("?")[0] ?? "/";
-  const max = path === "/api/theme/submit" ? LIMITS.submitBody : LIMITS.chatBody;
+  const max = path.endsWith("/submit") ? LIMITS.submitBody : LIMITS.sessionBody;
   let size = 0;
   /** @type {Buffer[]} */
   const chunks = [];
@@ -51,6 +52,6 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.requestTimeout = cfg.agent.timeoutMs + 30_000;
-server.listen(cfg.port, () => console.log(`Theme-Service hört auf Port ${cfg.port}`));
+server.requestTimeout = 60_000;
+server.listen(cfg.port, () => console.log(`Formular-Dienst hört auf Port ${cfg.port}`));
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => server.close(() => process.exit(0)));
