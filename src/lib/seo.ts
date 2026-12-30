@@ -20,7 +20,7 @@ export const ID = {
 
 export type SocialImage = { url: string; width: number; height: number; alt: string };
 
-/** Standard-Vorschaubild (Hero) für Seiten ohne eigenes Bild. */
+/** Standard-Vorschaubild für Seiten ohne eigenes Bild. */
 export function defaultImage(): SocialImage {
   return {
     url: abs(M["hero-rechenzentrum"]?.og ?? "/img/icons/icon-512.png"),

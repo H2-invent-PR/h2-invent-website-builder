@@ -17,7 +17,10 @@ export const metadata: Metadata = pageMetadata({
   absoluteTitle: true,
   description: SITE.description,
   path: "/",
-  image: assetImage("hero-rechenzentrum", "Technikerin mit Tablet im Serverraum eines Rechenzentrums"),
+  image: assetImage(
+    "hero-besprechung",
+    "Besprechung am Tisch, ein Teilnehmer ist per Video auf dem Laptop zugeschaltet",
+  ),
 });
 
 const INDUSTRIES = [
@@ -76,7 +79,10 @@ export default async function Home() {
             path: "/",
             name: SITE.title,
             description: SITE.description,
-            image: assetImage("hero-rechenzentrum", "Technikerin mit Tablet im Serverraum eines Rechenzentrums"),
+            image: assetImage(
+              "hero-besprechung",
+              "Besprechung am Tisch, ein Teilnehmer ist per Video auf dem Laptop zugeschaltet",
+            ),
             extra: { mainEntity: { "@id": `${SITE.url}/#organization` } },
           }),
         )}
@@ -106,11 +112,11 @@ export default async function Home() {
           </div>
           <div className="hero-img relative order-first min-h-[300px] md:order-none md:min-h-[620px]">
             <Img
-              name="hero-rechenzentrum"
-              alt="Technikerin mit Tablet im Serverraum eines Rechenzentrums"
+              name="hero-besprechung"
+              alt="Besprechung am Tisch, ein Teilnehmer ist per Video auf dem Laptop zugeschaltet"
               priority
               sizes="(min-width: 768px) 50vw, 100vw"
-              className="absolute inset-0 size-full object-cover object-[72%_35%]"
+              className="absolute inset-0 size-full object-cover object-[25%_50%]"
             />
           </div>
         </div>
