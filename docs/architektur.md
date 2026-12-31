@@ -83,4 +83,17 @@ Metadaten und strukturierte Daten kommen aus `src/lib/seo.ts`: Canonical, hrefla
 1200×630-Vorschaubild (JPEG, beim Build erzeugt), JSON-LD als verknüpfter `@graph` (Organization, WebSite mit
 SearchAction, WebPage, BreadcrumbList, BlogPosting/TechArticle, CollectionPage mit ItemList, SoftwareApplication).
 
+Die Organisation steht mit Adresse, E-Mail und Gründungsjahr auf jeder Seite, dazu der Standort als
+`ProfessionalService` mit Koordinaten (lokale Suche).
+
+### Umzug von der bisherigen Website
+
+Adressen der REDAXO-Website leitet `docker/nginx.conf` per 301 direkt auf die passende neue Seite. Seiten ohne
+Schrägstrich am Ende und `www.h2-invent.com` leiten auf die eine kanonische Adresse. Die Weiterleitungen mindestens ein
+Jahr behalten, besser dauerhaft.
+
+Die ausführlichen Texte der bisherigen Produkt- und Dienstleistungsseiten stehen in `src/lib/solution-texts.ts`
+(Abschnitte, Fragen und Antworten, verwandte Seiten). `tests/export/bisherige-website.test.ts` prüft, dass jede
+bisherige Adresse ankommt und die Suchbegriffe der alten Seiten sichtbar bleiben.
+
 `scripts/postbuild.mjs` bricht den Build ab, wenn ein interner Link ins Leere zeigt (z. B. nach dem Umbenennen eines Beitrags).

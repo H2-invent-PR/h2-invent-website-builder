@@ -9,7 +9,7 @@ import { assetImage, breadcrumbNode, graph, ID, pageMetadata, webPageNode } from
 import { SITE } from "@/site.config";
 
 const PATH = "/ueber-uns/";
-const TITLE = "Über uns – H2 invent aus Lörrach";
+const TITLE = "Über uns – Sicherheitsexpertise aus Lörrach seit 2019";
 const DESCRIPTION =
   "H2 invent entwickelt seit 2019 sichere, offene IT-Lösungen für Mittelstand, Kommunen und Behörden und betreibt sie in deutschen Rechenzentren, aus Lörrach.";
 const IMAGE = assetImage("racks", "Serverschränke in einem Rechenzentrum");
@@ -40,7 +40,7 @@ const PRODUCTS = [
     logo: "meetling",
     alt: "Meetling",
     title: "Meetling Suite",
-    text: "Hochsichere Videokonferenz, Chat, Dateiaustausch, Telefonie und E-Mail für Unternehmen, Behörden und VS-Bereiche, als SaaS, bei VS-Cloud-Anbietern oder On-Premise, auch air-gapped.",
+    text: "Hochsichere Videokonferenz, Chat, Dateiaustausch, Telefonie und E-Mail für Unternehmen, Behörden und VS-Bereiche, als SaaS, bei VS-Cloud-Anbietern oder On-Premise, auch air-gapped. Mit Whiteboard, Notizen und Breakout-Räumen, Zugang per Browser, App oder Telefon.",
     href: "/loesungen/meetling/",
   },
   {
@@ -153,6 +153,11 @@ export default function Page() {
             <p className="mt-5 text-lg leading-relaxed text-ink-2">
               In diesem Umfeld sind Kompromisse bei Sicherheit, Nachvollziehbarkeit und Datenhoheit keine Option. Danach
               richten wir unsere gesamte Arbeit aus.
+            </p>
+            <p className="mt-5 text-lg leading-relaxed text-ink-2">
+              Sicherheitsexpertise Made in Germany heißt für uns: Wir integrieren nicht nur bestehende Technologien,
+              sondern entwickeln eigene Open-Source-Produkte für sicherheitskritische Umgebungen, mit der Agilität und
+              den kurzen Wegen eines regionalen Unternehmens.
             </p>
           </div>
           <div className="rv d1 h-[260px] overflow-hidden sm:h-[420px]">

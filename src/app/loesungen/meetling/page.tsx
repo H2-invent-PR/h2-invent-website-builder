@@ -14,7 +14,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { abs, assetImage, breadcrumbNode, graph, ID, imageObject, pageMetadata, webPageNode } from "@/lib/seo";
 
 const PATH = "/loesungen/meetling/";
-const TITLE = "Meetling Suite – sichere Kommunikation für den Hochsicherheitsbereich";
+const TITLE = "Meetling – sichere Videokonferenz für Behörden und Unternehmen";
 const DESCRIPTION = MEETLING_DESCRIPTION;
 const IMAGE = assetImage("videocall", "Laptop mit laufender Meetling-Konferenz");
 
@@ -123,7 +123,7 @@ const QUESTIONS: Question[] = [
   },
   {
     q: "Für wen ist Meetling gedacht?",
-    a: "Für Behörden, Kommunen, Unternehmen und VS-Bereiche, die vertraulich kommunizieren und ihre Daten nicht bei US-Anbietern ablegen wollen.",
+    a: "Für Behörden, Kommunen, Schulen, Vereine, Unternehmen und VS-Bereiche, die vertraulich kommunizieren und ihre Daten nicht bei US-Anbietern ablegen wollen.",
   },
   {
     q: "Ist Meetling DSGVO-konform?",
@@ -157,6 +157,22 @@ const QUESTIONS: Question[] = [
   {
     q: "Wie melden sich Nutzerinnen und Nutzer an?",
     a: "Über Keycloak mit einer Anmeldung für alle Anwendungen der Suite. Keycloak bindet bestehende Verzeichnisse und Anmeldesysteme an, etwa per LDAP, OpenID Connect oder SAML.",
+  },
+  {
+    q: "Wie nehmen Gäste an einer Videokonferenz teil?",
+    a: "Über den Browser, eine App oder per Telefon. Konferenzen und Terminumfragen planen Sie direkt in Meetling, ohne umständlichen E-Mail-Verkehr.",
+  },
+  {
+    q: "Lässt sich Meetling an unser Unternehmen anpassen?",
+    a: "Ja. Unternehmen erhalten ein eigenes Theme mit Logo und Farben, eine eigene URL und auf Wunsch spezifische Funktionen.",
+  },
+  {
+    q: "Was kostet Meetling?",
+    a: "Es gibt verschiedene Preismodelle: eine kostenlose Version für Freiberufler sowie Starter- und Enterprise-Pakete mit erweiterten Funktionen wie Single Sign-on und höherer Videoqualität. Stiftungen und gemeinnützige Organisationen erhalten Sonderkonditionen. Meetling richtet sich ausschließlich an gewerbliche Nutzer.",
+  },
+  {
+    q: "Welchen Service bietet H2 invent zu Meetling?",
+    a: "Wir übernehmen Installation, Wartung und Helpdesk. Meetling betreiben Sie auf eigenen Servern oder nutzen es als SaaS.",
   },
   {
     q: "Wie kann ich Meetling kostenlos testen?",
@@ -246,8 +262,8 @@ export default function Page() {
                 Die Meetling Suite für den Hochsicherheitsbereich
               </h1>
               <p className="hx-2 mt-6 max-w-[540px] text-xl leading-relaxed text-ink-2">
-                Eine Plattform für Videokonferenz, Chat, Dateiaustausch, Telefonie und optional E-Mail. Ihre Daten
-                bleiben in Deutschland oder in Ihrem Rechenzentrum, der Quellcode ist offen und prüfbar.
+                Eine Plattform für sichere Videokonferenz, Chat, Dateiaustausch, Telefonie und optional E-Mail. Ihre
+                Daten bleiben in Deutschland oder in Ihrem Rechenzentrum, der Quellcode ist offen und prüfbar.
               </p>
               <div className="hx-3 mt-9 flex flex-wrap gap-3.5">
                 <Link className="btn btn-red" href="/kontakt/">

@@ -3,6 +3,7 @@
 // aus dem Konzept (aktiv, Nutzen vor Technik, konkrete Angaben). Meetling hat eine eigene Seite.
 
 import type { Question } from "./questions";
+import { SOLUTION_TEXTS, type SolutionText } from "./solution-texts";
 
 export type Solution = {
   slug: string;
@@ -44,11 +45,14 @@ export type Solution = {
   llmContext?: string[];
   /** Sichtbare Fragen und Antworten, zusätzlich als FAQPage-JSON-LD */
   questions?: Question[];
+  /** Ausführlicher Text und verwandte Seiten (src/lib/solution-texts.ts) */
+  details?: SolutionText["details"];
+  related?: SolutionText["related"];
 };
 
 const KONTAKT = { label: "Beratung anfragen", href: "/kontakt/" };
 
-export const SOLUTIONS: Solution[] = [
+const PAGES: Solution[] = [
   {
     slug: "jitsi-admin",
     kind: "Produkt",
@@ -57,7 +61,7 @@ export const SOLUTIONS: Solution[] = [
     description:
       "Jitsi Admin plant Videokonferenzen auf Livekit mit über 500 Teilnehmenden: Terminplaner, Umfragen, Telefoneinwahl. Open Source, als SaaS oder auf Ihrem Server.",
     logo: { name: "jitsi-admin", alt: "Jitsi Admin", height: 40 },
-    heroTitle: "Videokonferenzen einfach planen und verwalten",
+    heroTitle: "Jitsi Admin: Videokonferenzen einfach planen und verwalten",
     lead: "Jitsi Admin plant, lädt ein und startet Konferenzen auf Livekit: schnell, stabil und mit über 500 Teilnehmenden pro Konferenz. Quelloffen und ohne Bindung an eine Lizenz.",
     ctas: [
       { label: "Jitsi Admin ansehen", href: "https://jitsi-admin.de/" },
@@ -147,11 +151,11 @@ export const SOLUTIONS: Solution[] = [
     slug: "skib",
     kind: "Produkt",
     name: "Unsere Schulkindbetreuung",
-    title: "SKiB – Schulkind- und Ganztagsbetreuung digital verwalten",
+    title: "SKiB – digitale Verwaltung der Schulkindbetreuung",
     description:
-      "SKiB verwaltet Schulkind- und Ganztagsbetreuung digital: Online-Anmeldung, Verwaltung für Städte und Träger, Ranzenpost, Rechnungen und SEPA, DSGVO-konform.",
+      "Schulkindbetreuung und Ganztagsbetreuung digital verwalten: Online-Anmeldung, Ranzenpost, Rechnungen und SEPA für Städte und Träger, DSGVO-konform.",
     logo: { name: "skib", alt: "Unsere Schulkindbetreuung", height: 44 },
-    heroTitle: "Schulkindbetreuung digital organisieren",
+    heroTitle: "SKiB: Schulkindbetreuung digital organisieren",
     lead: "Mit SKiB melden Eltern ihre Kinder online an. Städte, Schulträger und Betreuungseinrichtungen verwalten Plätze, Zeiten und Rechnungen an einer Stelle.",
     ctas: [{ label: "SKiB kennenlernen", href: "https://unsere-schulkindbetreuung.de/" }, KONTAKT],
     image: { name: "basteln", alt: "Kinderhände malen mit Filzstiften auf Papier und Steinen" },
@@ -212,11 +216,11 @@ export const SOLUTIONS: Solution[] = [
     slug: "element-messenger",
     kind: "Dienstleistung",
     name: "Element Messenger",
-    title: "Element Messenger – sichere Kommunikation auf Basis von Matrix",
+    title: "Element Messenger für sichere, interne Kommunikation",
     description:
-      "Element auf Basis von Matrix: Ende-zu-Ende-verschlüsselter Chat auf Ihrem eigenen Server. Wir installieren, betreiben und passen ihn für Sie an.",
+      "Element Messenger auf Matrix-Basis: DSGVO-konformer, verschlüsselter Chat auf Ihrem Server. Open Source, die Alternative zu Teams, Slack und WhatsApp.",
     logo: { name: "matrix-element", alt: "Matrix und Element", height: 44 },
-    heroTitle: "Interne Kommunikation, die Ihnen gehört",
+    heroTitle: "Element Messenger für Ihre interne Kommunikation",
     lead: "Der Element Messenger chattet Ende-zu-Ende-verschlüsselt über Ihren eigenen Matrix-Server. Sie behalten die Datenhoheit und erfüllen die DSGVO.",
     ctas: [KONTAKT, { label: "Anleitungen zu Element", href: "/tutorials/" }],
     image: { name: "team", alt: "Zwei Kollegen arbeiten im Büro an Laptops" },
@@ -268,11 +272,11 @@ export const SOLUTIONS: Solution[] = [
     slug: "nextcloud",
     kind: "Dienstleistung",
     name: "Nextcloud",
-    title: "Nextcloud – souveräne Plattform für Zusammenarbeit",
+    title: "Nextcloud – Ihre souveräne Kollaborationsplattform",
     description:
       "Nextcloud bündelt Dateien, Office, Chat, Videocalls, Umfragen und Projektmanagement in einer selbst betriebenen Plattform, ohne Abhängigkeit von US-Anbietern.",
     logo: { name: "nextcloud", alt: "Nextcloud", height: 40 },
-    heroTitle: "Zusammenarbeiten, ohne Daten abzugeben",
+    heroTitle: "Nextcloud: zusammenarbeiten, ohne Daten abzugeben",
     lead: "Nextcloud ist mehr als ein Dateispeicher: eine Suite für Zusammenarbeit im eigenen Rechenzentrum oder in Ihrer Cloud, ohne US-Hyperscaler.",
     ctas: [KONTAKT],
     image: { name: "workshop", alt: "Team arbeitet gemeinsam an Laptops und Notizzetteln" },
@@ -313,7 +317,7 @@ export const SOLUTIONS: Solution[] = [
     description:
       "Keycloak als zentraler Identity Provider: Single Sign-on, Multi-Faktor-Anmeldung, Rollen und Anbindung an LDAP und Kerberos, quelloffen und selbst betrieben.",
     logo: { name: "keycloak", alt: "Keycloak", height: 32 },
-    heroTitle: "Eine Anmeldung für alle Anwendungen",
+    heroTitle: "Keycloak: eine Anmeldung für alle Anwendungen",
     lead: "Digitale Souveränität beginnt beim Zugang. Keycloak verwaltet Identitäten und Rechte zentral auf Ihrer eigenen Instanz, über OpenID Connect und SAML.",
     ctas: [KONTAKT, { label: "Anleitung: FOS-User zu Keycloak", href: "/blog/migrate-fos-user-to-keycloak-sso/" }],
     image: { name: "racks", alt: "Serverschränke mit Netzwerkkabeln in einem Rechenzentrum" },
@@ -354,7 +358,7 @@ export const SOLUTIONS: Solution[] = [
     description:
       "Gehärtetes Kubernetes auf Basis von RKE2: airgapped betreibbar, mit eigenem Operator und Kyverno-Richtlinien nach BSI-Grundschutz, On-Premise oder VS-Cloud.",
     logo: { name: "kubernetes", alt: "Kubernetes", height: 48 },
-    heroTitle: "Kubernetes für höchsten Schutzbedarf",
+    heroTitle: "Gehärtetes Kubernetes für höchsten Schutzbedarf",
     lead: "Für Behörden, kritische Infrastrukturen und Unternehmen mit besonderem Schutzbedarf bauen wir eine gehärtete Kubernetes-Plattform, die ohne Internet auskommt.",
     ctas: [KONTAKT],
     image: { name: "hero-rechenzentrum", alt: "Technikerin mit Tablet im Serverraum eines Rechenzentrums" },
@@ -391,6 +395,8 @@ export const SOLUTIONS: Solution[] = [
     schema: "Service",
   },
 ];
+
+export const SOLUTIONS: Solution[] = PAGES.map((s) => ({ ...s, ...SOLUTION_TEXTS[s.slug] }));
 
 export const solution = (slug: string) => SOLUTIONS.find((s) => s.slug === slug);
 export const solutionPath = (slug: string) => `/loesungen/${slug}/`;
