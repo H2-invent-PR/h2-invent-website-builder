@@ -1,5 +1,6 @@
 import type { Entry } from "./content";
 import { PRODUCTS, SERVICES, SITE } from "../site.config";
+import { INDUSTRIES, industryPath } from "./industries";
 import { SOLUTIONS, solutionPath } from "./solutions";
 import { MEETLING_DESCRIPTION, MEETLING_ROOM_BASE } from "./meetling";
 
@@ -66,6 +67,10 @@ ${products.join("\n")}
 ## Dienstleistungen
 
 ${services.join("\n")}
+
+## Branchen
+
+${INDUSTRIES.map((x) => link(x.name, industryPath(x.slug), x.description)).join("\n")}
 
 ## Blog
 

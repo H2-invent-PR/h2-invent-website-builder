@@ -259,7 +259,7 @@ export default function Page() {
               <Logo name="meetling" alt="Meetling" height={34} />
               <div className="bar hx-bar mt-9" />
               <h1 className="hx-1 mt-6 text-[clamp(36px,4.2vw,60px)] font-bold leading-[1.06] [hyphens:auto]">
-                Die Meetling Suite für den Hochsicherheitsbereich
+                Meetling Suite: sichere Kommunikation für den Hochsicherheitsbereich
               </h1>
               <p className="hx-2 mt-6 max-w-[540px] text-xl leading-relaxed text-ink-2">
                 Eine Plattform für sichere Videokonferenz, Chat, Dateiaustausch, Telefonie und optional E-Mail. Ihre

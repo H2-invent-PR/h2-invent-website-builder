@@ -37,6 +37,11 @@ export function Footer({ links }: { links: { href: string; title: string }[] }) 
                 </Link>
               </li>
             ))}
+            <li>
+              <Link className="ul text-ink-2" href="/branchen/">
+                Branchen
+              </Link>
+            </li>
           </ul>
         </div>
         <div>

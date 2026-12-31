@@ -423,7 +423,8 @@
     width: max-content;
     animation: mq 40s linear infinite;
   }
-  .mqw:hover .track {
+  .mqw:hover .track,
+  .mqw:focus-within .track {
     animation-play-state: paused;
   }
 

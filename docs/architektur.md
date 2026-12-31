@@ -86,6 +86,12 @@ SearchAction, WebPage, BreadcrumbList, BlogPosting/TechArticle, CollectionPage m
 Die Organisation steht mit Adresse, E-Mail und Gründungsjahr auf jeder Seite, dazu der Standort als
 `ProfessionalService` mit Koordinaten (lokale Suche).
 
+### Branchen und Personen
+
+Branchenseiten unter `/branchen/<slug>/` kommen aus `src/lib/industries.ts`, neue Einträge zusätzlich in `CODE_ROUTES`
+(`src/site.config.ts`) aufnehmen. Die Geschäftsführung unter „Über uns“ steht in `src/lib/people.ts`; das Feld
+`certifications` erscheint nur, wenn es gefüllt ist.
+
 ### Umzug von der bisherigen Website
 
 Adressen der REDAXO-Website leitet `docker/nginx.conf` per 301 direkt auf die passende neue Seite. Seiten ohne
