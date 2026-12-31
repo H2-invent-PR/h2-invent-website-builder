@@ -4,14 +4,18 @@ export const SITE = {
   url: process.env.SITE_URL ?? "https://h2-invent.com",
   name: "H2 invent",
   legalName: "H2 invent GmbH",
-  title: "H2 invent – Sichere Kommunikation unter Ihrer Kontrolle",
+  title: "H2 invent – Sichere Kommunikation mit Open Source",
   description:
     "H2 invent entwickelt und betreibt Open-Source-Lösungen für vertrauliche Kommunikation: Videokonferenz, Messenger, Dateiablage und Anmeldung, aus Lörrach.",
   slogan: "Open Source. Digitale Souveränität. Seit Tag eins.",
   locale: "de_DE",
   phone: "07621 9515700",
   phoneIntl: "+4976219515700",
+  email: "info@h2-invent.com",
+  foundingYear: "2019",
   address: { street: "Gewerbestraße 9", zip: "79539", city: "Lörrach", country: "DE" },
+  // Standort wie in den strukturierten Daten der bisherigen Website
+  geo: { latitude: 47.6252, longitude: 7.67059 },
   // Profile wie auf der bisherigen Website
   social: [
     { label: "LinkedIn", href: "https://www.linkedin.com/company/88966827" },

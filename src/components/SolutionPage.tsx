@@ -181,6 +181,24 @@ export function SolutionPage({ s }: { s: Solution }) {
         </section>
       )}
 
+      {s.details && (
+        <section className="wrap pt-24 lg:pt-28" aria-label={s.details.title}>
+          <SectionHead title={s.details.title} />
+          <div className="mt-12 grid gap-x-16 gap-y-12 lg:grid-cols-2">
+            {s.details.sections.map((x) => (
+              <div key={x.title} className="rv">
+                <h3 className="text-[22px] font-bold leading-snug">{x.title}</h3>
+                {x.text.map((t) => (
+                  <p key={t} className="mt-3 leading-relaxed text-ink-2">
+                    {t}
+                  </p>
+                ))}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {s.columns && (
         <section className="wrap pt-24 lg:pt-28" aria-label={s.columnsTitle}>
           <SectionHead title={s.columnsTitle ?? ""} />
@@ -212,6 +230,21 @@ export function SolutionPage({ s }: { s: Solution }) {
       {s.questions && <QuestionsAnswers title={`Fragen und Antworten zu ${s.name}`} items={s.questions} />}
 
       {s.faqLink && <FaqLink product={s.faqLink.product ?? s.name} href={s.faqLink.href} label={s.faqLink.label} />}
+
+      {s.related && (
+        <section className="wrap pt-24 lg:pt-28" aria-label="Das könnte Sie auch interessieren">
+          <SectionHead title="Das könnte Sie auch interessieren" />
+          <ul className="mt-10 grid gap-x-16 lg:grid-cols-2">
+            {s.related.map((r) => (
+              <li key={r.href} className="rv border-t border-rule py-5">
+                <Link href={r.href} className="arr ul inline-flex items-center gap-2 font-display font-semibold">
+                  {r.label} <Arrow />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="wrap py-24 lg:py-28" aria-label="Kontakt">
         <div className="rv bg-ink px-8 py-14 text-paper sm:px-14">

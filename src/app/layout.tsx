@@ -9,7 +9,7 @@ import { Reveal } from "@/components/Reveal";
 import { getManifest } from "@/lib/content";
 import { SITE } from "@/site.config";
 import { JsonLd } from "@/components/JsonLd";
-import { defaultImage, graph, organizationNode, websiteNode } from "@/lib/seo";
+import { defaultImage, graph, localBusinessNode, organizationNode, websiteNode } from "@/lib/seo";
 
 // Schriften liegen im Repo (src/fonts) und werden vom eigenen Server ausgeliefert. Keine externen Font-Dienste.
 const montserrat = localFont({
@@ -69,7 +69,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         {/* Markiert, dass JavaScript läuft: erst dann werden Elemente für das Einblenden versteckt. Hash steht in der CSP. */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
-        <JsonLd data={graph(organizationNode(), websiteNode())} />
+        <JsonLd data={graph(organizationNode(), localBusinessNode(), websiteNode())} />
       </head>
       <body>
         <a

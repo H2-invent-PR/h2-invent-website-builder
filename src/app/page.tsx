@@ -199,8 +199,8 @@ export default async function Home() {
                 alt: "Team in einem Workshop vor einer Wand mit Notizzetteln",
                 logo: "jitsi-admin",
                 lalt: "Jitsi Admin",
-                title: "Jitsi verwalten und betreiben",
-                href: "https://jitsi-admin.de/",
+                title: "Jitsi Admin: Videokonferenzen verwalten und betreiben",
+                href: "/loesungen/jitsi-admin/",
                 cta: "Zu Jitsi Admin",
               },
               {
@@ -208,12 +208,12 @@ export default async function Home() {
                 alt: "Kinderhand beim Malen mit Stiften und Wasserfarben",
                 logo: "skib",
                 lalt: "Unsere Schulkindbetreuung",
-                title: "Ganztagsbetreuung digital verwalten",
-                href: "https://unsere-schulkindbetreuung.de/",
+                title: "Schulkindbetreuung und Ganztagsbetreuung digital verwalten",
+                href: "/loesungen/skib/",
                 cta: "Zu SKiB",
               },
             ].map((p, i) => (
-              <a key={p.logo} href={p.href} className={`pic rv d${i + 1}`}>
+              <Link key={p.logo} href={p.href} className={`pic rv d${i + 1}`}>
                 <div className="media h-[190px]">
                   <Img
                     name={p.img}
@@ -233,7 +233,7 @@ export default async function Home() {
                   <Logo name={p.logo} alt={p.lalt} height={24} />
                   <h3 className="mt-3 text-[21px] font-bold leading-tight">{p.title}</h3>
                 </div>
-              </a>
+              </Link>
             ))}
           </div>
         </div>
@@ -272,6 +272,26 @@ export default async function Home() {
               ))}
             </dl>
           </div>
+        </div>
+      </section>
+
+      {/* Über uns */}
+      <section className="wrap pt-24 lg:pt-32" aria-label="Über uns">
+        <SectionHead
+          title="Spezialisten für hochsichere Kommunikation"
+          link={{ href: "/ueber-uns/", label: "Mehr über uns" }}
+        />
+        <div className="rv mt-10 grid gap-x-16 gap-y-5 text-lg leading-relaxed text-ink-2 lg:grid-cols-2">
+          <p>
+            Seit 2019 entwickeln wir sichere IT-Lösungen für Organisationen mit besonderen Sicherheitsanforderungen: für
+            den Mittelstand, Kommunen und Behörden. Open Source, deutsches Hosting und vollständige Datenkontrolle,
+            kombiniert mit der Agilität eines regionalen Unternehmens.
+          </p>
+          <p>
+            Sichere Videokonferenz und Audiokonferenz, verschlüsselter Chat, sicheres Teilen und sichere
+            Dokumentenablage: Wir begleiten Sie von der Planung über Entwicklung und Deployment bis zum laufenden
+            Betrieb.
+          </p>
         </div>
       </section>
 

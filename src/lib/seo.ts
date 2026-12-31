@@ -13,6 +13,7 @@ export const abs = (p: string) => (/^https?:\/\//.test(p) ? p : `${SITE.url}${p.
 export const ID = {
   org: `${SITE.url}/#organization`,
   website: `${SITE.url}/#website`,
+  location: `${SITE.url}/#standort`,
   logo: `${SITE.url}/#logo`,
   page: (path: string) => `${abs(path)}#webpage`,
   crumbs: (path: string) => `${abs(path)}#breadcrumb`,
@@ -122,6 +123,32 @@ export function entryMetadata(e: Entry): Metadata {
 
 type Node = Record<string, unknown>;
 
+const postalAddress = (): Node => ({
+  "@type": "PostalAddress",
+  streetAddress: SITE.address.street,
+  postalCode: SITE.address.zip,
+  addressLocality: SITE.address.city,
+  addressRegion: "Baden-Württemberg",
+  addressCountry: SITE.address.country,
+});
+
+/** Standort für die lokale Suche (LocalBusiness), wie auf der bisherigen Website auf jeder Seite. */
+export function localBusinessNode(): Node {
+  return {
+    "@type": "ProfessionalService",
+    "@id": ID.location,
+    name: SITE.legalName,
+    description: SITE.description,
+    url: `${SITE.url}/`,
+    image: defaultImage().url,
+    telephone: SITE.phoneIntl,
+    email: SITE.email,
+    address: postalAddress(),
+    geo: { "@type": "GeoCoordinates", ...SITE.geo },
+    parentOrganization: { "@id": ID.org },
+  };
+}
+
 export function organizationNode(): Node {
   const logo = M["logo-png:h2-invent"]?.sizes[0];
   return {
@@ -142,14 +169,10 @@ export function organizationNode(): Node {
     },
     image: { "@id": ID.logo },
     telephone: SITE.phoneIntl,
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: SITE.address.street,
-      postalCode: SITE.address.zip,
-      addressLocality: SITE.address.city,
-      addressRegion: "Baden-Württemberg",
-      addressCountry: SITE.address.country,
-    },
+    email: SITE.email,
+    foundingDate: SITE.foundingYear,
+    address: postalAddress(),
+    location: { "@id": ID.location },
     contactPoint: {
       "@type": "ContactPoint",
       telephone: SITE.phoneIntl,

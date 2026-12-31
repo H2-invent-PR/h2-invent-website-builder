@@ -8,7 +8,7 @@ import { breadcrumbNode, graph, itemListNode, pageMetadata, webPageNode } from "
 import { SOLUTIONS, solutionPath } from "@/lib/solutions";
 
 const PATH = "/loesungen/";
-const TITLE = "Lösungen – Produkte und Open-Source-Dienstleistungen von H2 invent";
+const TITLE = "Lösungen – Open-Source-Produkte und Dienstleistungen";
 const DESCRIPTION =
   "Eigene Produkte wie Meetling, Jitsi Admin und SKiB sowie Aufbau und Betrieb von Element, Nextcloud, Keycloak und gehärtetem Kubernetes aus einer Hand.";
 
@@ -91,8 +91,16 @@ export default function Page() {
         <div className="wrap py-24">
           <SectionHead title="Open-Source-Dienstleistungen" />
           <p className="rv mt-6 max-w-[760px] text-lg leading-relaxed text-ink-2">
-            Keycloak verwaltet Identitäten, Nextcloud bündelt Dateien und Zusammenarbeit, Matrix und Element liefern
-            verschlüsselten Chat. Kubernetes ist das Fundament, auf dem alle Dienste zuverlässig laufen.
+            Digitale Unabhängigkeit entsteht durch die richtige Auswahl und Kombination bewährter
+            Open-Source-Technologien. Wir bauen für Sie eine vollständige, souveräne Infrastruktur auf, von der
+            zentralen Benutzerverwaltung bis zur skalierbaren Bereitstellung im eigenen Rechenzentrum oder in der Cloud
+            Ihrer Wahl.
+          </p>
+          <p className="rv mt-5 max-w-[760px] text-lg leading-relaxed text-ink-2">
+            Keycloak verwaltet als Identity Provider alle Benutzeridentitäten und Zugriffsrechte. Nextcloud bündelt
+            Datenspeicherung und Zusammenarbeit. Livekit überträgt Video- und Audiokonferenzen in Echtzeit, Matrix und
+            Element liefern Ende-zu-Ende-verschlüsselten Chat. Kubernetes ist das Fundament, auf dem alle Dienste
+            skalierbar und hochverfügbar laufen.
           </p>
           <div className="mt-12 grid gap-1 sm:grid-cols-2">
             {SERVICES.map((s, i) => (
