@@ -131,11 +131,12 @@ export function htmlToMarkdown(html, { siteUrl, href }) {
   const main = (html.match(/<main[^>]*>([\s\S]*)<\/main>/) ?? [])[1] ?? "";
   const decode = (s) =>
     s
-      .replace(/&amp;/g, "&")
       .replace(/&quot;/g, '"')
       .replace(/&#x27;|&#39;/g, "'")
       .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">");
+      .replace(/&gt;/g, ">")
+      // zuletzt, sonst würde aus "&amp;lt;" fälschlich "<"
+      .replace(/&amp;/g, "&");
   // Hintergrund nur für Sprachmodelle (<template data-llm-context>), auf der Seite unsichtbar
   const context = [...main.matchAll(/<template data-llm-context[^>]*>([\s\S]*?)<\/template>/g)]
     .map((m) => m[1])

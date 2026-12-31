@@ -245,4 +245,10 @@ describe("exportForLlms und findBrokenLinks", () => {
     expect(md).toMatch(/## Hintergrund\n\nNur für Sprachmodelle & Export\.\n\nZweiter Absatz\.\n$/);
     expect(md.match(/Nur für Sprachmodelle/g)).toHaveLength(1);
   });
+
+  it("dekodiert Zeichen im Titel genau einmal", () => {
+    const html = "<title>A &amp; B &amp;lt;C&amp;gt; &lt;D&gt;</title><main><p>Text</p></main>";
+    const md = htmlToMarkdown(html, { siteUrl: "https://beispiel.test", href: "/s/" });
+    expect(md).toMatch(/^# A & B &lt;C&gt; <D>/);
+  });
 });

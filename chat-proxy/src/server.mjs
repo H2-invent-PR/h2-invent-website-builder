@@ -4,10 +4,10 @@ import http from "node:http";
 import { createChatHandler, LIMITS, loadConfig } from "./handler.mjs";
 
 const cfg = loadConfig(process.env, (p) => fs.readFileSync(p, "utf8"));
-// Zur Fehlersuche: Länge und Anfang des Schlüssels, nie der Schlüssel selbst
+// Zur Fehlersuche: nur die Herkunft des Schlüssels, nichts aus dem Schlüssel selbst
 console.log(
   `Mistral: ${cfg.agentId ? `Agent ${cfg.agentId}` : `Modell ${cfg.model}, Libraries ${cfg.libraryIds.join(", ")}`}; ` +
-    `Schlüssel ${cfg.apiKey.length} Zeichen${process.env.MISTRAL_API_KEY_FILE ? " aus Datei" : ""}; erlaubte Herkunft ${cfg.siteOrigin}`,
+    `Schlüssel aus ${process.env.MISTRAL_API_KEY_FILE ? "Datei" : "Umgebungsvariable"}; erlaubte Herkunft ${cfg.siteOrigin}`,
 );
 const handle = createChatHandler(cfg, { fetch, log: (m) => console.error(m) });
 
