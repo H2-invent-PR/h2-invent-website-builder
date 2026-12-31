@@ -358,7 +358,7 @@ const PAGES: Solution[] = [
     description:
       "Gehärtetes Kubernetes auf Basis von RKE2: airgapped betreibbar, mit eigenem Operator und Kyverno-Richtlinien nach BSI-Grundschutz, On-Premise oder VS-Cloud.",
     logo: { name: "kubernetes", alt: "Kubernetes", height: 48 },
-    heroTitle: "Gehärtetes Kubernetes für höchsten Schutzbedarf",
+    heroTitle: "Hardened Kubernetes für höchsten Schutzbedarf",
     lead: "Für Behörden, kritische Infrastrukturen und Unternehmen mit besonderem Schutzbedarf bauen wir eine gehärtete Kubernetes-Plattform, die ohne Internet auskommt.",
     ctas: [KONTAKT],
     image: { name: "hero-rechenzentrum", alt: "Technikerin mit Tablet im Serverraum eines Rechenzentrums" },

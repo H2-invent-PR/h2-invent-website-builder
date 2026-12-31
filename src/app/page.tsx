@@ -8,6 +8,7 @@ import { PostCard } from "@/components/PostCard";
 import { ChatPanel } from "@/components/Chat";
 import { CareerTeaser } from "@/components/CareerTeaser";
 import { getSection } from "@/lib/content";
+import { INDUSTRIES, industryPath } from "@/lib/industries";
 import { SERVICES, SITE } from "@/site.config";
 import { JsonLd } from "@/components/JsonLd";
 import { assetImage, graph, pageMetadata, webPageNode } from "@/lib/seo";
@@ -22,14 +23,6 @@ export const metadata: Metadata = pageMetadata({
     "Besprechung am Tisch, ein Teilnehmer ist per Video auf dem Laptop zugeschaltet",
   ),
 });
-
-const INDUSTRIES = [
-  ["Behörden und Ministerien", "Betrieb nach BSI-Vorgaben, auf Wunsch On-Premise."],
-  ["Kommunen", "Videokonferenz für Rat und Verwaltung, Bürgergespräche."],
-  ["Bildung", "Anmeldung und Verwaltung der Ganztagsbetreuung."],
-  ["Gesundheitswesen", "Vertrauliche Videosprechstunde und Dateiaustausch."],
-  ["Industrie und Mittelstand", "Souveräne Alternative zu US-Clouddiensten."],
-] as const;
 
 const STATS = [
   ["2019", "gegründet in Lörrach"],
@@ -59,15 +52,40 @@ const PROJECTS = [
   },
 ];
 
+/** Laufband: Kunden (grau) und Mitgliedschaften, jeweils mit Link auf die Website der Organisation */
 const LOGOS = [
-  ["landkreis-calw", "Landkreis Calw", 36],
-  ["baden-baden", "Stadt Baden-Baden", 40],
-  ["rastatt", "Stadt Rastatt", 40],
-  ["kaltenbach-stiftung", "Dieter-Kaltenbach-Stiftung", 28],
-  ["pensionskasse_hoechst", "Höchster Pensionskasse", 22],
-  ["acs", "Allianz für Cyber-Sicherheit, Teilnehmer", 52],
-  ["osba", "Open Source Business Alliance, Mitglied", 42],
-] as const;
+  { name: "landkreis-calw", alt: "Landkreis Calw", height: 36, href: "https://www.kreis-calw.de/", customer: true },
+  { name: "baden-baden", alt: "Stadt Baden-Baden", height: 40, href: "https://www.baden-baden.de/", customer: true },
+  { name: "rastatt", alt: "Stadt Rastatt", height: 40, href: "https://www.rastatt.de/", customer: true },
+  {
+    name: "kaltenbach-stiftung",
+    alt: "Dieter-Kaltenbach-Stiftung",
+    height: 28,
+    href: "https://www.kaltenbach-stiftung.de/",
+    customer: true,
+  },
+  {
+    name: "pensionskasse_hoechst",
+    alt: "Höchster Pensionskasse",
+    height: 22,
+    href: "https://www.hoechster-pensionskasse.de/",
+    customer: true,
+  },
+  {
+    name: "acs",
+    alt: "Allianz für Cyber-Sicherheit, Teilnehmer",
+    height: 52,
+    href: "https://www.allianz-fuer-cybersicherheit.de/",
+    customer: false,
+  },
+  {
+    name: "osba",
+    alt: "Open Source Business Alliance, Mitglied",
+    height: 42,
+    href: "https://osb-alliance.de/mitglied/h2-invent-gmbh",
+    customer: false,
+  },
+];
 
 export default async function Home() {
   const posts = [...(await getSection("blog")), ...(await getSection("tutorials"))].slice(0, 3);
@@ -139,20 +157,28 @@ export default async function Home() {
 
       {/* Branchen */}
       <section className="wrap pt-24 lg:pt-32" aria-labelledby="branchen">
-        <SectionHead title="Lösungen für Ihre Branche" id="branchen" />
+        <SectionHead
+          title="Lösungen für Ihre Branche"
+          id="branchen"
+          link={{ href: "/branchen/", label: "Alle Branchen" }}
+        />
         <p className="rv mt-5 max-w-[660px] text-lg leading-relaxed text-ink-2">
           Wir kennen Ihre Anforderungen und richten unsere Lösungen danach aus.
         </p>
         <div className="mt-14 grid gap-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          {INDUSTRIES.map(([t, d], i) => (
-            <a key={t} href="#kontakt" className={`tile rv d${i} flex min-h-[240px] flex-col px-7 pb-8 pt-9`}>
+          {INDUSTRIES.map((x, i) => (
+            <Link
+              key={x.slug}
+              href={industryPath(x.slug)}
+              className={`tile rv d${i} flex min-h-[240px] flex-col px-7 pb-8 pt-9`}
+            >
               <div className="bar" />
-              <h3 className="mt-7 text-xl font-bold leading-tight">{t}</h3>
-              <p className="mt-2.5 text-[15px] leading-normal text-ink-2">{d}</p>
+              <h3 className="mt-7 text-xl font-bold leading-tight">{x.name}</h3>
+              <p className="mt-2.5 text-[15px] leading-normal text-ink-2">{x.teaser}</p>
               <span className="more arr mt-auto flex items-center gap-2 pt-4 font-display text-sm font-semibold text-signal">
                 Mehr erfahren <Arrow />
               </span>
-            </a>
+            </Link>
           ))}
         </div>
       </section>
@@ -301,13 +327,17 @@ export default async function Home() {
         <Projects items={PROJECTS} />
         <div className="mqw mt-14 overflow-hidden border-y border-rule py-7" aria-label="Kunden und Mitgliedschaften">
           <div className="track items-center gap-[72px]">
-            {[...LOGOS, ...LOGOS].map(([name, alt, h], i) => (
-              <span
-                key={i}
-                aria-hidden={i >= LOGOS.length}
-                className={i < 5 || (i >= LOGOS.length && i < LOGOS.length + 5) ? "opacity-75 grayscale" : ""}
-              >
-                <Logo name={name} alt={alt} height={h} />
+            {/* Zweite Hälfte ist die Wiederholung für das Laufband: klickbar, aber nicht für Tastatur und Vorleser */}
+            {[...LOGOS, ...LOGOS].map((l, i) => (
+              <span key={i} aria-hidden={i >= LOGOS.length}>
+                <a
+                  href={l.href}
+                  rel="noopener noreferrer"
+                  tabIndex={i >= LOGOS.length ? -1 : undefined}
+                  className={`block transition ${l.customer ? "opacity-75 grayscale hover:opacity-100 hover:grayscale-0" : ""}`}
+                >
+                  <Logo name={l.name} alt={l.alt} height={l.height} />
+                </a>
               </span>
             ))}
           </div>

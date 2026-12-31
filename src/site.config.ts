@@ -28,7 +28,7 @@ export const SITE = {
       name: "Open Source Business Alliance – Bundesverband für digitale Souveränität e.V.",
       url: "https://osb-alliance.de/mitglied/h2-invent-gmbh",
     },
-    { name: "Allianz für Cyber-Sicherheit (BSI)", url: "" },
+    { name: "Allianz für Cyber-Sicherheit (BSI)", url: "https://www.allianz-fuer-cybersicherheit.de/" },
   ],
   // Themen für JSON-LD knowsAbout
   topics: [
@@ -93,7 +93,7 @@ export const SERVICES = [
 ] as const;
 
 export const NAV = [
-  { label: "Branchen", href: "/#branchen" },
+  { label: "Branchen", href: "/branchen/" },
   { label: "Projekte", href: "/#projekte" },
   { label: "Blog", href: "/blog/" },
   { label: "Tutorials", href: "/tutorials/" },
@@ -113,6 +113,12 @@ export const CODE_ROUTES = [
   "/loesungen/nextcloud/",
   "/loesungen/keycloak/",
   "/loesungen/hardened-kubernetes/",
+  "/branchen/",
+  "/branchen/behoerden/",
+  "/branchen/kommunen/",
+  "/branchen/bildung/",
+  "/branchen/gesundheitswesen/",
+  "/branchen/industrie-mittelstand/",
   "/karriere/",
   "/ueber-uns/",
   "/ueber-uns/technologien/",
@@ -129,6 +135,7 @@ export const RESERVED_PREFIXES = [
   "/zugriff-verweigert/",
   "/oauth2/",
   "/loesungen/",
+  "/branchen/",
   "/img/",
   "/content/",
   "/_next/",

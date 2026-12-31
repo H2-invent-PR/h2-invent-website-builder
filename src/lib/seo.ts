@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import manifest from "@/generated/images.json";
 import { SITE } from "../site.config";
 import type { Entry } from "./content";
+import { PEOPLE } from "./people";
 
 type ManifestEntry = { sizes: { src: string; width: number; height: number }[]; og?: string };
 const M = manifest as Record<string, ManifestEntry>;
@@ -171,6 +172,12 @@ export function organizationNode(): Node {
     telephone: SITE.phoneIntl,
     email: SITE.email,
     foundingDate: SITE.foundingYear,
+    founder: PEOPLE.map((p) => ({
+      "@type": "Person",
+      name: p.name,
+      jobTitle: p.role,
+      worksFor: { "@id": ID.org },
+    })),
     address: postalAddress(),
     location: { "@id": ID.location },
     contactPoint: {

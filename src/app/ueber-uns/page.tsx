@@ -6,6 +6,7 @@ import { SectionHead } from "@/components/Section";
 import { JsonLd } from "@/components/JsonLd";
 import { CareerTeaser } from "@/components/CareerTeaser";
 import { assetImage, breadcrumbNode, graph, ID, pageMetadata, webPageNode } from "@/lib/seo";
+import { PEOPLE } from "@/lib/people";
 import { SITE } from "@/site.config";
 
 const PATH = "/ueber-uns/";
@@ -169,6 +170,43 @@ export default function Page() {
             />
           </div>
         </div>
+      </section>
+
+      <section className="wrap pt-24 lg:pt-28" aria-labelledby="team-h">
+        <SectionHead title="Wer hinter H2 invent steht" id="team-h" />
+        <div className="mt-12 grid gap-x-16 gap-y-12 lg:grid-cols-2">
+          {PEOPLE.map((p, i) => (
+            <div key={p.name} className={`rv d${i} border-t-2 border-ink pt-6`}>
+              <h3 className="text-2xl font-bold">{p.name}</h3>
+              <p className="mt-1 font-display text-sm font-semibold text-ink-2">{p.role}</p>
+              <p className="mt-4 leading-relaxed text-ink-2">{p.text}</p>
+              {p.certifications.length > 0 && (
+                <p className="mt-4 leading-relaxed">
+                  <b>Zertifizierungen:</b> {p.certifications.join(", ")}
+                </p>
+              )}
+              {p.link && (
+                <Link
+                  href={p.link.href}
+                  className="arr ul mt-5 inline-flex items-center gap-2 font-display font-semibold"
+                >
+                  {p.link.label} <Arrow />
+                </Link>
+              )}
+            </div>
+          ))}
+        </div>
+        <p className="rv mt-12 max-w-[860px] leading-relaxed text-ink-2">
+          H2 invent ist Mitglied der{" "}
+          <a className="ul" href="https://osb-alliance.de/mitglied/h2-invent-gmbh" rel="noopener noreferrer">
+            Open Source Business Alliance
+          </a>{" "}
+          und Teilnehmer der{" "}
+          <a className="ul" href="https://www.allianz-fuer-cybersicherheit.de/" rel="noopener noreferrer">
+            Allianz für Cyber-Sicherheit
+          </a>{" "}
+          des BSI.
+        </p>
       </section>
 
       <section className="wrap pt-24 lg:pt-28" aria-labelledby="prinzipien-h">
