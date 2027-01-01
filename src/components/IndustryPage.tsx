@@ -78,6 +78,7 @@ export function IndustryPage({ x }: { x: Industry }) {
               priority
               sizes="(min-width: 768px) 50vw, 100vw"
               className="absolute inset-0 size-full object-cover"
+              style={{ objectPosition: x.image.position }}
             />
           </div>
         </div>
