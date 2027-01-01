@@ -34,7 +34,7 @@ export const INDUSTRIES: Industry[] = [
     teaser: "Betrieb nach BSI-Vorgaben, auf Wunsch On-Premise.",
     heroTitle: "Behörden und Ministerien: vertraulich kommunizieren, souverän bleiben",
     lead: "Wir entwickeln und betreiben Videokonferenz, Chat und Dateiaustausch für Behörden mit hohem Schutzbedarf, auf Wunsch vollständig in Ihrem eigenen Rechenzentrum.",
-    image: { name: "hero-rechenzentrum", alt: "Technikerin mit Tablet im Serverraum eines Rechenzentrums" },
+    image: { name: "berlin-reichstag", alt: "Beleuchtetes Reichstagsgebäude an der Spree in Berlin bei Nacht" },
     needsTitle: "Was für Behörden zählt",
     needs: [
       ["Datenhoheit", "Ihre Daten liegen in deutschen Rechenzentren oder bei Ihnen, nicht bei US-Anbietern."],
@@ -265,7 +265,7 @@ export const INDUSTRIES: Industry[] = [
     teaser: "Vertrauliche Besprechungen und Dateiaustausch.",
     heroTitle: "Gesundheitswesen: vertraulich besprechen, sicher austauschen",
     lead: "Gesundheitsdaten gehören zu den sensibelsten Daten überhaupt. Mit unseren Lösungen behalten Kliniken, Praxen und Verbände die Kontrolle über ihre Kommunikation.",
-    image: { name: "team", alt: "Zwei Kollegen arbeiten im Büro an Laptops" },
+    image: { name: "labor-mikroskop", alt: "Forscherin in Schutzkleidung arbeitet im Labor am Mikroskop" },
     needsTitle: "Was im Gesundheitswesen zählt",
     needs: [
       ["Vertraulichkeit", "Ende-zu-Ende-Verschlüsselung für Konferenzen und Chat."],
