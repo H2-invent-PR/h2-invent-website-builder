@@ -40,8 +40,8 @@ export const INDUSTRIES: Industry[] = [
     heroTitle: "Behörden und Ministerien: vertraulich kommunizieren, souverän bleiben",
     lead: "Wir entwickeln und betreiben Videokonferenz, Chat und Dateiaustausch für Behörden mit hohem Schutzbedarf, auf Wunsch vollständig in Ihrem eigenen Rechenzentrum.",
     image: {
-      name: "berlin-reichstag",
-      alt: "Beleuchtetes Reichstagsgebäude an der Spree in Berlin bei Nacht",
+      name: "konferenzsaal",
+      alt: "Sitzung in einem großen Konferenzraum mit Mikrofonen und Bildschirmen am Platz",
     },
     needsTitle: "Was für Behörden zählt",
     needs: [
