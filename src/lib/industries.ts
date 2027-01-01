@@ -17,8 +17,6 @@ export type Industry = {
     alt: string;
     /** Bildausschnitt (CSS object-position), Standard ist die Mitte */
     position?: string;
-    /** Zweites, kleines Bild unten links im Hauptbild */
-    inset?: { name: string; alt: string };
   };
   needsTitle: string;
   needs: [string, string][];
@@ -44,10 +42,6 @@ export const INDUSTRIES: Industry[] = [
     image: {
       name: "berlin-reichstag",
       alt: "Beleuchtetes Reichstagsgebäude an der Spree in Berlin bei Nacht",
-      inset: {
-        name: "videokonferenz-team",
-        alt: "Team spricht in einer Videokonferenz mit einem Kollegen am Bildschirm",
-      },
     },
     needsTitle: "Was für Behörden zählt",
     needs: [

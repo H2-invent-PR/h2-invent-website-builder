@@ -80,15 +80,6 @@ export function IndustryPage({ x }: { x: Industry }) {
               className="absolute inset-0 size-full object-cover"
               style={{ objectPosition: x.image.position }}
             />
-            {x.image.inset && (
-              <Img
-                name={x.image.inset.name}
-                alt={x.image.inset.alt}
-                priority
-                sizes="(min-width: 768px) 25vw, 50vw"
-                className="absolute bottom-5 left-5 aspect-[3/2] w-[48%] border-4 border-white object-cover shadow-xl md:bottom-8 md:left-8"
-              />
-            )}
           </div>
         </div>
       </section>
